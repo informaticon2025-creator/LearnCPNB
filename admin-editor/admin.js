@@ -70,7 +70,8 @@ const inputLabels = {
   news: 'noticia',
   promotions: 'promoción',
   laws: 'artículo',
-  functions: 'artículo'
+  functions: 'artículo',
+  guides: 'guía'
 };
 
 function getPromotionCategoryOptions() {
@@ -284,6 +285,9 @@ function blankResource(type) {
   }
   if (type === 'laws') {
     return { titulo: '', subtitulo: '', descripcion: '', articulos: [] };
+  }
+  if (type === 'guides') {
+    return { titulo: '', enlace: '' };
   }
   return {
     tipo: 'claves',
@@ -533,7 +537,8 @@ function nextResourcePath() {
     news: ['file/news', 'new'],
     promotions: ['file/news', 'promo'],
     laws: ['file/gacetas', 'ley'],
-    functions: ['file/funcion', 'fuc']
+    functions: ['file/funcion', 'fuc'],
+    guides: ['file/guias', 'guia']
   };
   const [directory, prefix] = prefixByType[elements.collection.value];
   const number = elements.collection.value === 'promotions'
@@ -599,7 +604,9 @@ async function save() {
       })
     });
     await loadResources(result.saved.path);
-    const indexMessage = elements.collection.value === 'news' ? ' El índice de noticias también se actualizó.' : '';
+    const indexMessage = ['news', 'promotions', 'laws', 'functions', 'guides'].includes(elements.collection.value)
+      ? ' El índice de la colección también se actualizó.'
+      : '';
     setStatus(`Publicado ${result.saved.path}.${indexMessage} cloud Pages actualizará el sitio en unos momentos.${result.saved.commit ? ` Commit: ${result.saved.commit}` : ''}`, 'success');
   } catch (error) {
     setStatus(error.message, 'error');
@@ -625,7 +632,9 @@ async function removeLast() {
       })
     });
     await loadResources();
-    const indexMessage = elements.collection.value === 'news' ? ' El índice de noticias también se actualizó.' : '';
+    const indexMessage = ['news', 'promotions', 'laws', 'functions', 'guides'].includes(elements.collection.value)
+      ? ' El índice de la colección también se actualizó.'
+      : '';
     setStatus(`Se eliminó ${result.deleted.path}.${indexMessage}`, 'success');
   } catch (error) {
     setStatus(error.message, 'error');
@@ -709,6 +718,6 @@ elements.remove.addEventListener('click', removeLast);
 api('/api/status')
   .then(result => {
     setConnected(result.connected);
-    if (!result.connected) setStatus('Conecta el Cloud para comenzar. Cada guardado crea un commit en la rama main.');
+    if (!result.connected) setStatus('Conecta el Cloud para comenzar. Los índices de contenido se actualizan automáticamente al publicar.');
   })
   .catch(error => setStatus(error.message, 'error'));

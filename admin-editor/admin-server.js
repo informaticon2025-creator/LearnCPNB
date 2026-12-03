@@ -11,13 +11,13 @@ const BRANCH = 'main';
 const GITHUB_API = 'https://api.github.com';
 const ADMIN_DIR = __dirname;
 const MAX_BODY_BYTES = 1024 * 1024;
-const NEWS_INDEX_PATH = 'file/news/new_index.json';
 const PROMOTION_INDEX_PATH = 'file/news/promo_index.json';
 const catalogs = {
-  news: { label: 'Noticias', directory: 'file/news', prefix: 'new' },
+  news: { label: 'Noticias', directory: 'file/news', prefix: 'new', indexPath: 'file/news/new_index.json' },
   promotions: { label: 'Promociones', directory: 'file/news', prefix: 'promo' },
-  laws: { label: 'Leyes', directory: 'file/gacetas', prefix: 'ley' },
-  functions: { label: 'Funciones', directory: 'file/funcion', prefix: 'fuc' }
+  laws: { label: 'Leyes', directory: 'file/gacetas', prefix: 'ley', indexPath: 'file/gacetas/ley_index.json' },
+  functions: { label: 'Funciones', directory: 'file/funcion', prefix: 'fuc', indexPath: 'file/funcion/fuc_index.json' },
+  guides: { label: 'Guías', directory: 'file/guias', prefix: 'guia', indexPath: 'file/guias/guia_index.json' }
 };
 
 let githubToken = null;
@@ -153,6 +153,23 @@ function validateResource(type, item, number) {
       )
     ) {
       fail('incluye titulo, subtitulo, descripcion y una lista articulos con number, title y text.');
+    }
+    return;
+  }
+
+  if (type === 'guides') {
+    let url;
+    try {
+      url = new URL(item.enlace, 'http://localhost');
+    } catch {
+      fail('incluye un titulo y un enlace válido.');
+    }
+    if (
+      typeof item.titulo !== 'string' || !item.titulo.trim() ||
+      typeof item.enlace !== 'string' || !item.enlace.trim() ||
+      !['http:', 'https:'].includes(url.protocol)
+    ) {
+      fail('incluye un titulo y un enlace HTTP, HTTPS o una ruta local válida.');
     }
     return;
   }
@@ -382,9 +399,9 @@ function promotionIndexEntry(ids, nextId, activities) {
   };
 }
 
-function newsIndexEntry(ids) {
+function resourceIndexEntry(indexPath, ids) {
   return {
-    path: NEWS_INDEX_PATH,
+    path: indexPath,
     mode: '100644',
     type: 'blob',
     content: `${JSON.stringify({
@@ -393,7 +410,7 @@ function newsIndexEntry(ids) {
   };
 }
 
-async function saveNewsResource(body, parsed, files, existing, number, parentSha) {
+async function saveIndexedResource(body, catalog, parsed, files, existing, number, parentSha) {
   const ids = new Set(files.map(file => file.number));
   ids.add(number);
   const commit = await createBranchCommit([
@@ -403,10 +420,10 @@ async function saveNewsResource(body, parsed, files, existing, number, parentSha
       type: 'blob',
       content: `${JSON.stringify(parsed, null, 2)}\n`
     },
-    newsIndexEntry(ids)
+    resourceIndexEntry(catalog.indexPath, ids)
   ], typeof body.message === 'string' && body.message.trim()
     ? body.message.trim()
-    : 'Editar noticia desde el editor local', parentSha);
+    : `Editar ${catalog.label.toLowerCase()} desde el editor local`, parentSha);
   return { path: body.path, sha: existing?.sha, commit: commit.html_url };
 }
 
@@ -452,7 +469,7 @@ async function saveResource(body) {
   }
   validateResource(body.type, parsed, number);
 
-  const commitBase = body.type === 'promotions' || body.type === 'news'
+  const commitBase = body.type === 'promotions' || catalog.indexPath
     ? await githubRequest(`/repos/${OWNER}/${REPO}/git/ref/heads/${encodeURIComponent(BRANCH)}`).then(reference => reference.object.sha)
     : BRANCH;
   const files = await listFiles(body.type, commitBase);
@@ -472,8 +489,8 @@ async function saveResource(body) {
   if (body.type === 'promotions') {
     return savePromotionResource(body, parsed, files, existing, number, promotionIndex, commitBase);
   }
-  if (body.type === 'news') {
-    return saveNewsResource(body, parsed, files, existing, number, commitBase);
+  if (catalog.indexPath) {
+    return saveIndexedResource(body, catalog, parsed, files, existing, number, commitBase);
   }
 
   const payload = {
@@ -543,7 +560,7 @@ async function deletePromotionCategory(body) {
 async function deleteLastResource(body) {
   const catalog = getCatalog(body.type);
   const number = getResourceNumber(body.path, catalog);
-  if (body.type === 'news') {
+  if (catalog.indexPath) {
     const commitBase = await githubRequest(
       `/repos/${OWNER}/${REPO}/git/ref/heads/${encodeURIComponent(BRANCH)}`
     ).then(reference => reference.object.sha);
@@ -558,8 +575,8 @@ async function deleteLastResource(body) {
     const ids = files.filter(file => file.number !== number).map(file => file.number);
     const commit = await createBranchCommit([
       { path: body.path, mode: '100644', type: 'blob', sha: null },
-      newsIndexEntry(ids)
-    ], `Eliminar noticia ${number} desde el editor local`, commitBase);
+      resourceIndexEntry(catalog.indexPath, ids)
+    ], `Eliminar ${catalog.label.toLowerCase()} ${number} desde el editor local`, commitBase);
     return { path: body.path, commit: commit.html_url };
   }
   if (body.type === 'promotions') {
