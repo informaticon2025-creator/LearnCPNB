@@ -221,11 +221,8 @@ let practiceLivesRefreshTimeout;
 let practiceRoutePromotions = [];
 const prefetchedPracticeIds = new Set();
 let initialPracticePrefetchStarted = false;
-const practiceActivityDialog = document.getElementById('practiceActivityDialog');
-const practiceActivityFrame = document.getElementById('practiceActivityFrame');
-let practiceActivityReturnFocus;
 
-function openPracticeActivity(promoId, title, keyPractice = false) {
+function openPracticeActivity(promoId, keyPractice = false) {
   const savedCompletedPromos = localStorage.getItem('learncpnb-completed-promos-v2');
   const completedPromoIds = savedCompletedPromos ? JSON.parse(savedCompletedPromos) : [];
   if (
@@ -252,7 +249,6 @@ function openPracticeActivity(promoId, title, keyPractice = false) {
   }
 
   const params = new URLSearchParams();
-  params.set('embedded', '1');
   sessionStorage.setItem(
     'learncpnb-practice-route-v2',
     JSON.stringify(practiceRoutePromotions.map(practice => practice.promoId))
@@ -265,56 +261,10 @@ function openPracticeActivity(promoId, title, keyPractice = false) {
     params.set('sectionIds', practiceRoutePromotions.map(practice => practice.promoId).join(','));
     params.set('sectionName', 'Ruta de prácticas');
   }
-  const src = `page/promo.html?${params}`;
-  if (practiceActivityFrame.dataset.src !== src) {
-    practiceActivityFrame.src = src;
-    practiceActivityFrame.dataset.src = src;
-  }
-  document.getElementById('practiceActivityDialogTitle').textContent = title;
-  practiceActivityFrame.title = title;
-  practiceActivityReturnFocus = document.activeElement;
-  if (!practiceActivityDialog.open) practiceActivityDialog.showModal();
+  const activityUrl = new URL('page/promo.html', document.baseURI);
+  activityUrl.search = params.toString();
+  window.location.assign(activityUrl.href);
 }
-
-document.getElementById('practiceActivityDialogClose').addEventListener('click', () => {
-  practiceActivityDialog.close();
-});
-practiceActivityDialog.addEventListener('click', event => {
-  if (event.target === practiceActivityDialog) practiceActivityDialog.close();
-});
-practiceActivityDialog.addEventListener('close', () => {
-  practiceActivityReturnFocus?.focus();
-});
-window.addEventListener('message', event => {
-  if (
-    event.origin !== window.location.origin ||
-    event.source !== practiceActivityFrame.contentWindow ||
-    !event.data ||
-    ![
-      'learncpnb-practice-completed',
-      'learncpnb-practice-finished',
-      'learncpnb-practice-exhausted'
-    ].includes(event.data.type)
-  ) return;
-
-  if (event.data.type === 'learncpnb-practice-exhausted') {
-    if (!Number.isSafeInteger(event.data.cooldownUntil) || event.data.cooldownUntil < 0) {
-      console.error('La fecha de recuperación de vidas recibida no es válida.');
-      return;
-    }
-
-    const url = new URL('index.html', document.baseURI);
-    url.searchParams.set('view', 'function');
-    url.searchParams.set('material', '1');
-    url.searchParams.set('exhausted', '1');
-    url.searchParams.set('until', String(event.data.cooldownUntil));
-    window.location.replace(url.href);
-    return;
-  }
-
-  if (promoCatalogLoaded) renderPromoCatalog(promoItems);
-  if (event.data.type === 'learncpnb-practice-finished') practiceActivityDialog.close();
-});
 
 function updatePracticeLivesIndicator() {
   const indicator = document.getElementById('practiceLivesIndicator');
@@ -670,7 +620,7 @@ function renderPromoCatalog(promotions) {
       action.type = 'button';
       action.disabled = isCompleted || isLocked;
       if (isPromoActivity && !action.disabled) {
-        action.addEventListener('click', () => openPracticeActivity(promoId, item.titulo));
+        action.addEventListener('click', () => openPracticeActivity(promoId));
       }
     } else {
       action.href = destination.href;
@@ -742,7 +692,7 @@ function renderPromoCatalog(promotions) {
   keyPracticeLink.disabled = !keyPracticeUnlocked;
   if (keyPracticeUnlocked) {
     keyPracticeLink.addEventListener('click', () =>
-      openPracticeActivity(null, 'Práctica de claves policiales', true)
+      openPracticeActivity(null, true)
     );
   }
   const keyPracticeTitle = document.createElement('strong');
@@ -940,11 +890,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
         status.textContent = 'Completa el punto disponible para desbloquear la siguiente actividad.';
         return;
       }
-      openPracticeActivity(
-        sectionActivity.id,
-        sectionActivity.title,
-        sectionActivity.keyPractice
-      );
+      openPracticeActivity(sectionActivity.id, sectionActivity.keyPractice);
     };
     sectionShield.addEventListener('click', openSection);
     sectionShield.addEventListener('keydown', event => {
@@ -1027,7 +973,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
             status.textContent = 'Completa el punto disponible para desbloquear la siguiente actividad.';
             return;
           }
-          openPracticeActivity(practice.id, practice.title, practice.keyPractice);
+          openPracticeActivity(practice.id, practice.keyPractice);
         };
         marker.addEventListener('click', open);
         marker.addEventListener('keydown', event => {
@@ -2431,7 +2377,8 @@ document.getElementById('functionView').addEventListener('click', event => {
 const promoCatalogOpen = document.getElementById('promoCatalogOpen');
 const functionMaterialOpen = document.getElementById('functionMaterialOpen');
 const promoCatalogView = document.getElementById('promoCatalogView');
-const practiceCatalogDialog = document.getElementById('practiceCatalogDialog');
+const functionPanelToggles = document.querySelector('.function-panel-toggles');
+const practiceMapCard = document.querySelector('.practice-map-card');
 const functionMaterialSection = document.getElementById('functionMaterialSection');
 const functionMaterialDialog = document.getElementById('functionMaterialDialog');
 const functionPanelAnimations = new WeakMap();
@@ -2471,8 +2418,8 @@ function showFunctionPanel(panel) {
   const showMaterial = panel === 'material';
   setFunctionPanelVisibility(promoCatalogView, showPromos);
   setFunctionPanelVisibility(functionMaterialSection, showMaterial);
-  if (showPromos && !practiceCatalogDialog.open) practiceCatalogDialog.showModal();
-  else if (!showPromos && practiceCatalogDialog.open) practiceCatalogDialog.close();
+  functionPanelToggles.hidden = showPromos;
+  practiceMapCard.hidden = showPromos;
   if (showMaterial && !functionMaterialDialog.open) functionMaterialDialog.showModal();
   else if (!showMaterial && functionMaterialDialog.open) functionMaterialDialog.close();
   promoCatalogOpen.setAttribute('aria-expanded', String(showPromos));
@@ -2513,9 +2460,7 @@ document.getElementById('functionMaterialClose').addEventListener('click', () =>
 });
 document.getElementById('practiceCatalogClose').addEventListener('click', () => {
   showFunctionPanel(null);
-});
-practiceCatalogDialog.addEventListener('close', () => {
-  if (promoCatalogOpen.getAttribute('aria-expanded') === 'true') showFunctionPanel(null);
+  promoCatalogOpen.focus();
 });
 functionMaterialDialog.addEventListener('close', () => {
   if (functionMaterialOpen.getAttribute('aria-expanded') === 'true') showFunctionPanel(null);

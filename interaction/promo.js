@@ -1,9 +1,5 @@
 const promoContent = document.getElementById('promoContent');
 document.body.classList.add('promo-page');
-document.body.classList.toggle(
-  'promo-page--embedded',
-  new URLSearchParams(window.location.search).get('embedded') === '1'
-);
 let promoFeedbackTimeout;
 let promoFeedbackElement;
 const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
@@ -87,14 +83,6 @@ function getLifeLossMessage(state) {
 }
 
 function redirectToFunctionMaterial(cooldownUntil) {
-  if (isEmbeddedPractice()) {
-    window.parent.postMessage({
-      type: 'learncpnb-practice-exhausted',
-      cooldownUntil
-    }, window.location.origin);
-    return;
-  }
-
   const url = new URL('index.html', document.baseURI);
   url.searchParams.set('view', 'function');
   url.searchParams.set('material', '1');
@@ -177,16 +165,6 @@ async function getPracticeRouteIds() {
   const ids = [...index.ids].sort((first, second) => first - second);
   sessionStorage.setItem(practiceRouteSessionKey, JSON.stringify(ids));
   return ids;
-}
-
-function isEmbeddedPractice() {
-  return new URLSearchParams(window.location.search).get('embedded') === '1' &&
-    window.parent !== window;
-}
-
-function notifyParentPractice(type, promoId) {
-  if (!isEmbeddedPractice()) return;
-  window.parent.postMessage({ type, promoId }, window.location.origin);
 }
 
 function markPromoCompleted(promoId) {
@@ -659,13 +637,8 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
     playPracticeSound(sectionCompleted ? 'section-victory' : 'victory');
     showQuizFeedback(true, () => {
       if (activityCompleted) {
-        notifyParentPractice('learncpnb-practice-completed', promoId);
         if (sectionCompleted) {
           const returnToCatalog = () => {
-            if (isEmbeddedPractice()) {
-              notifyParentPractice('learncpnb-practice-finished', promoId);
-              return;
-            }
             const catalogUrl = new URL('index.html', document.baseURI);
             catalogUrl.searchParams.set('view', 'function');
             catalogUrl.searchParams.set('promos', '1');
@@ -1039,7 +1012,6 @@ async function loadPromo() {
     nextParams.set('id', String(id));
     nextParams.set('sectionIds', routeIds.join(','));
     nextParams.set('sectionName', sectionName);
-    if (isEmbeddedPractice()) nextParams.set('embedded', '1');
     nextUrl.search = nextParams.toString();
     window.location.replace(nextUrl.href);
   };
@@ -1061,8 +1033,6 @@ async function loadPromo() {
   if (completedPromoIds.includes(id)) {
     if (firstIncompleteId !== undefined) {
       redirectToAvailableActivity(firstIncompleteId);
-    } else if (isEmbeddedPractice()) {
-      notifyParentPractice('learncpnb-practice-finished', id);
     } else {
       window.location.replace('index.html?view=function&promos=1');
     }
@@ -1093,12 +1063,7 @@ function prefetchNextPracticeActivity(promoId) {
 
 async function loadNextPromo(nextPromoId) {
   if (nextPromoId === null) {
-    if (isEmbeddedPractice()) {
-      const completedIds = getCompletedPromoIds();
-      notifyParentPractice('learncpnb-practice-finished', completedIds[completedIds.length - 1]);
-    } else {
-      window.location.assign('index.html?view=function&promos=1');
-    }
+    window.location.assign('index.html?view=function&promos=1');
     return;
   }
 

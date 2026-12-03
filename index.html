@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=128">
+  <link rel="stylesheet" href="style/css.css?v=129">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -256,6 +256,16 @@
           Practicar
         </button>
       </div>
+      <section class="promo-catalog-section" id="promoCatalogView" aria-labelledby="promoCatalogHeading" hidden>
+        <div class="promo-catalog-header">
+          <div>
+            <h2 class="section-heading" id="promoCatalogHeading" tabindex="-1">Actividades de práctica</h2>
+          </div>
+          <button class="promo-catalog-back" id="practiceCatalogClose" type="button">Volver al mapa</button>
+        </div>
+        <div class="promo-catalog-list" id="promoCatalog" aria-live="polite"></div>
+        <p class="content-status" id="promoCatalogStatus" role="status" aria-live="polite">Cargando promociones...</p>
+      </section>
       <section class="practice-map-card" aria-label="Mapa de progreso de prácticas">
         <div class="practice-map-scroll" id="practiceMapScroll" role="region" tabindex="0"
           aria-label="Recorrido de actividades">
@@ -264,26 +274,14 @@
         </div>
       </section>
       <p class="practice-cooldown-notice" id="practiceCooldownNotice" role="status" aria-live="polite" hidden></p>
-      <dialog class="practice-catalog-dialog" id="practiceCatalogDialog" aria-labelledby="promoCatalogHeading">
-        <section class="promo-catalog-section" id="promoCatalogView" aria-labelledby="promoCatalogHeading" hidden>
-          <div class="promo-catalog-header">
-            <div>
-              <h2 class="section-heading" id="promoCatalogHeading" tabindex="-1">Actividades de práctica</h2>
-            </div>
-            <button class="practice-activity-dialog-close" id="practiceCatalogClose" type="button" aria-label="Cerrar actividades">×</button>
-          </div>
-          <div class="promo-catalog-list" id="promoCatalog" aria-live="polite"></div>
-          <p class="content-status" id="promoCatalogStatus" role="status" aria-live="polite">Cargando promociones...</p>
-        </section>
-      </dialog>
-      <dialog class="practice-catalog-dialog function-material-dialog" id="functionMaterialDialog" aria-labelledby="functionKeysHeading">
+      <dialog class="function-material-dialog" id="functionMaterialDialog" aria-labelledby="functionKeysHeading">
         <section class="function-section" id="functionMaterialSection" aria-labelledby="functionKeysHeading" hidden>
           <div class="promo-catalog-header">
             <div>
               <h2 class="section-heading" id="functionKeysHeading" tabindex="-1">Inf. PNB</h2>
               <p class="function-catalog-help">Tu informacion en base policial.</p>
             </div>
-            <button class="practice-activity-dialog-close" id="functionMaterialClose" type="button" aria-label="Cerrar guías">×</button>
+            <button class="function-material-close" id="functionMaterialClose" type="button" aria-label="Cerrar guías">×</button>
           </div>
           <div class="function-categories" id="functionCategories" aria-live="polite"></div>
           <p class="content-status" id="functionStatus" role="status" aria-live="polite">Cargando material...</p>
@@ -292,13 +290,6 @@
     </section>
 
     <button class="key-practice-launch" id="keyPracticeLaunch" type="button" hidden>Practica</button>
-    <dialog class="practice-activity-dialog" id="practiceActivityDialog" aria-labelledby="practiceActivityDialogTitle">
-      <div class="practice-activity-dialog-header">
-        <h2 id="practiceActivityDialogTitle">Actividad de práctica</h2>
-        <button class="practice-activity-dialog-close" id="practiceActivityDialogClose" type="button" aria-label="Cerrar actividad">×</button>
-      </div>
-      <iframe class="practice-activity-frame" id="practiceActivityFrame" title="Actividad de práctica"></iframe>
-    </dialog>
     <section class="results-panel" id="resultsPanel" aria-live="polite" hidden>
       <h2 class="results-heading" id="resultsHeading"></h2>
       <div class="container" id="cardsContainer"></div>
@@ -572,7 +563,7 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/register-sw.js"></script>
   <script src="interaction/news-media.js?v=3"></script>
   <script src="interaction/practice-lives.js"></script>
-  <script src="interaction/inter.js?v=32"></script>
+  <script src="interaction/inter.js?v=33"></script>
   <script>
 (function(orrx){
 var d = document,
