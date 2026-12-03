@@ -1,0 +1,41 @@
+{
+  "titulo": "Fijación Fotográfica de la Escena",
+  "descripcion": "Documenta antes de mover o recoger indicios",
+  "categoria": "Investigación y consulta policial",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Practicar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "La fijación fotográfica ayuda a conservar una referencia visual del lugar y de la posición relativa de los indicios. Debe realizarse de forma ordenada y antes de moverlos, complementando —no reemplazando— las notas y demás registros de la inspección."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Ordena tu criterio de documentación",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué conjunto describe mejor una fijación fotográfica útil?",
+          "opciones": [
+            {"texto": "Vistas generales, relación con el entorno y detalles identificables", "correcta": true},
+            {"texto": "Solo primeros planos sin referencia del lugar", "correcta": false},
+            {"texto": "Imágenes editadas para resaltar una hipótesis", "correcta": false},
+            {"texto": "Fotografías tomadas únicamente después de recoger todo", "correcta": false}
+          ],
+          "explicacion": "Las tomas generales y de detalle permiten relacionar los indicios con su contexto; las imágenes deben ser fieles y complementarse con otros registros."
+        },
+        {
+          "pregunta": "¿Cuándo conviene fotografiar la posición original de un indicio?",
+          "opciones": [
+            {"texto": "Antes de moverlo o recogerlo, salvo una urgencia documentada", "correcta": true},
+            {"texto": "Después de limpiarlo", "correcta": false},
+            {"texto": "Solo cuando ya esté en el laboratorio", "correcta": false},
+            {"texto": "Luego de cambiarlo de lugar para mejorar el encuadre", "correcta": false}
+          ],
+          "explicacion": "Registrar la ubicación original conserva información espacial que podría perderse si el elemento se mueve."
+        }
+      ]
+    }
+  ]
+}

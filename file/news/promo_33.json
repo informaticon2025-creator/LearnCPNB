@@ -1,0 +1,41 @@
+{
+  "titulo": "Evidencia Digital: Preservación Inicial",
+  "descripcion": "Registra el contexto y evita cambios en los datos",
+  "categoria": "Investigación y consulta policial",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Analizar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Ante un dispositivo o registro digital relevante, evita explorar o modificar su contenido por cuenta propia. Anota dónde y cómo fue localizado, quién lo tenía bajo control y las condiciones observables; solicita el manejo especializado previsto en el protocolo."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Elige la respuesta más segura",
+      "preguntas": [
+        {
+          "pregunta": "Durante una diligencia se localiza un teléfono que podría contener información relacionada. ¿Qué conviene hacer inicialmente?",
+          "opciones": [
+            {"texto": "Revisar mensajes para decidir si es relevante", "correcta": false},
+            {"texto": "Registrar las circunstancias observables y evitar manipular su contenido", "correcta": true},
+            {"texto": "Enviar capturas a un grupo de mensajería", "correcta": false},
+            {"texto": "Restablecer el dispositivo para conservarlo", "correcta": false}
+          ],
+          "explicacion": "La exploración o modificación no autorizada puede alterar datos; se documenta el hallazgo y se deriva al manejo técnico correspondiente."
+        },
+        {
+          "pregunta": "¿Cuál dato de contexto es útil dejar registrado?",
+          "opciones": [
+            {"texto": "Lugar del hallazgo y quién lo tenía bajo control", "correcta": true},
+            {"texto": "Una conclusión sobre el contenido sin examinarlo", "correcta": false},
+            {"texto": "La contraseña obtenida por prueba y error", "correcta": false},
+            {"texto": "Una copia personal de todos los archivos", "correcta": false}
+          ],
+          "explicacion": "Registrar el contexto observable ayuda a explicar cómo fue localizado el elemento sin sustituir el análisis especializado."
+        }
+      ]
+    }
+  ]
+}

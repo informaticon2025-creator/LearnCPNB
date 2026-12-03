@@ -30,9 +30,19 @@
     28,
     29,
     30,
-    31
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41
   ],
-  "nextId": 32,
+  "nextId": 42,
   "activities": [
     {
       "id": 1,
@@ -312,6 +322,96 @@
       "fecha": "20/11/2026",
       "enlace": "page/promo.html",
       "textoBoton": "Responder"
+    },
+    {
+      "id": 32,
+      "titulo": "Protección del Sitio del Suceso",
+      "descripcion": "Asegura el lugar y evita alterar los indicios",
+      "categoria": "Investigación y consulta policial",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Resolver"
+    },
+    {
+      "id": 33,
+      "titulo": "Evidencia Digital: Preservación Inicial",
+      "descripcion": "Registra el contexto y evita cambios en los datos",
+      "categoria": "Investigación y consulta policial",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Analizar"
+    },
+    {
+      "id": 34,
+      "titulo": "Fijación Fotográfica de la Escena",
+      "descripcion": "Documenta antes de mover o recoger indicios",
+      "categoria": "Investigación y consulta policial",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Practicar"
+    },
+    {
+      "id": 35,
+      "titulo": "Registro de Acceso al Lugar de Investigación",
+      "descripcion": "Controla quién ingresa, cuándo y con qué propósito",
+      "categoria": "Actas y documentación policial",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Verificar"
+    },
+    {
+      "id": 36,
+      "titulo": "Manejo de Indicios Biológicos",
+      "descripcion": "Reduce contaminación y conserva cada muestra",
+      "categoria": "Investigación y consulta policial",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Resolver"
+    },
+    {
+      "id": 37,
+      "titulo": "Actuación Inicial ante un Homicidio",
+      "descripcion": "Prioriza seguridad, resguardo y coordinación pericial",
+      "categoria": "Protocolos de investigación penal",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Continuar"
+    },
+    {
+      "id": 38,
+      "titulo": "Respuesta Inicial ante un Secuestro",
+      "descripcion": "Registra datos urgentes y activa la coordinación investigativa",
+      "categoria": "Protocolos de investigación penal",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Analizar"
+    },
+    {
+      "id": 39,
+      "titulo": "Disposición Final de Evidencias",
+      "descripcion": "Verifica la autorización y documenta el destino de los elementos",
+      "categoria": "Actas y documentación policial",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Resolver"
+    },
+    {
+      "id": 40,
+      "titulo": "Atención Respetuosa a Víctimas y Testigos",
+      "descripcion": "Protege la dignidad, privacidad y seguridad durante la investigación",
+      "categoria": "Fundamentos jurídicos",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Practicar"
+    },
+    {
+      "id": 41,
+      "titulo": "Coordinación de la Inspección Técnico-Pericial",
+      "descripcion": "Articula el trabajo policial con el personal especializado",
+      "categoria": "Investigación y consulta policial",
+      "fecha": "21/11/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Verificar"
     }
   ]
 }

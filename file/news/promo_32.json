@@ -1,0 +1,41 @@
+{
+  "titulo": "Protección del Sitio del Suceso",
+  "descripcion": "Asegura el lugar y evita alterar los indicios",
+  "categoria": "Investigación y consulta policial",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Resolver",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "La primera respuesta debe priorizar la seguridad de las personas, delimitar el área pertinente y evitar el ingreso o la manipulación innecesaria. Toda actuación debe quedar comunicada y documentada para facilitar el trabajo técnico posterior."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Decide qué hacer al llegar",
+      "preguntas": [
+        {
+          "pregunta": "Al encontrar un lugar posiblemente relacionado con un delito, ¿qué acción protege mejor los indicios?",
+          "opciones": [
+            {"texto": "Permitir que todos observen antes de delimitarlo", "correcta": false},
+            {"texto": "Priorizar la seguridad, controlar el acceso y evitar alterar el área", "correcta": true},
+            {"texto": "Recoger de inmediato cualquier objeto llamativo", "correcta": false},
+            {"texto": "Limpiar el lugar para facilitar la inspección", "correcta": false}
+          ],
+          "explicacion": "El control inicial del lugar reduce alteraciones y permite que la inspección técnica se realice de forma ordenada."
+        },
+        {
+          "pregunta": "¿Qué debe hacerse si una persona necesita ayuda urgente dentro del área?",
+          "opciones": [
+            {"texto": "Negar asistencia para no modificar la escena", "correcta": false},
+            {"texto": "Atender la emergencia y dejar constancia de los cambios inevitables", "correcta": true},
+            {"texto": "Esperar a que termine el registro fotográfico", "correcta": false},
+            {"texto": "Retirar objetos sin informar a nadie", "correcta": false}
+          ],
+          "explicacion": "La protección de la vida y la integridad tiene prioridad; las modificaciones necesarias deben comunicarse y documentarse."
+        }
+      ]
+    }
+  ]
+}

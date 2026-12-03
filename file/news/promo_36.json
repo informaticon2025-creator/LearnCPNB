@@ -1,0 +1,31 @@
+{
+  "titulo": "Manejo de Indicios Biológicos",
+  "descripcion": "Reduce contaminación y conserva cada muestra",
+  "categoria": "Investigación y consulta policial",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Resolver",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Los indicios biológicos requieren medidas que reduzcan contaminación, mezcla o deterioro. El personal debe usar las precauciones previstas, evitar el contacto entre muestras y seguir las instrucciones técnicas para su identificación, embalaje y conservación."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Evita contaminar las muestras",
+      "preguntas": [
+        {
+          "pregunta": "Selecciona todas las prácticas adecuadas al manejar indicios biológicos.",
+          "opciones": [
+            {"texto": "Usar las precauciones de protección indicadas", "correcta": true},
+            {"texto": "Evitar que una muestra entre en contacto con otra", "correcta": true},
+            {"texto": "Aplicar el mismo material de recolección a todas las muestras sin cambiarlo", "correcta": false},
+            {"texto": "Identificar cada elemento y seguir las instrucciones técnicas de conservación", "correcta": true}
+          ],
+          "explicacion": "La protección, separación e identificación de las muestras reducen el riesgo de contaminación y pérdida de información."
+        }
+      ]
+    }
+  ]
+}

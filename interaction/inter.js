@@ -816,7 +816,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
     Math.max(150, Math.ceil(sectionPractices.length / 2) * 50 + 70)
   );
   const height = top + rowHeights.reduce((total, rowHeight) => total + rowHeight, 0) + 82;
-  const shieldPositions = [260, 400, 260, 400, 260, 400, 260, 400];
+  const shieldPositions = [110, 390, 110, 390, 110, 390, 110, 390];
   const svg = document.createElementNS(namespace, 'svg');
   svg.classList.add('practice-map-diagram');
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);

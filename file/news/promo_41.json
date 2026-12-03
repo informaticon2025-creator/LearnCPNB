@@ -1,0 +1,41 @@
+{
+  "titulo": "Coordinación de la Inspección Técnico-Pericial",
+  "descripcion": "Articula el trabajo policial con el personal especializado",
+  "categoria": "Investigación y consulta policial",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Verificar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "La inspección técnico-pericial requiere una actuación coordinada: el personal policial resguarda y documenta lo que le corresponde, mientras las tareas especializadas se realizan por quienes tienen competencia técnica. La comunicación entre equipos ayuda a mantener un registro coherente de las diligencias."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Coordina sin interferir",
+      "preguntas": [
+        {
+          "pregunta": "¿Cuál es una buena práctica al incorporarse el equipo técnico?",
+          "opciones": [
+            {"texto": "Informar las condiciones del lugar y coordinar las actuaciones", "correcta": true},
+            {"texto": "Cambiar la posición de los indicios antes de su llegada", "correcta": false},
+            {"texto": "Realizar por cuenta propia todas las pruebas especializadas", "correcta": false},
+            {"texto": "Omitir las actuaciones ya efectuadas", "correcta": false}
+          ],
+          "explicacion": "Compartir información y coordinar responsabilidades evita interferencias y mejora la continuidad del registro."
+        },
+        {
+          "pregunta": "¿Qué debe hacerse con una actuación necesaria que modifica el lugar?",
+          "opciones": [
+            {"texto": "Dejarla sin registrar para no retrasar el trabajo", "correcta": false},
+            {"texto": "Comunicarla y documentarla de acuerdo con el procedimiento", "correcta": true},
+            {"texto": "Atribuirla a otra persona", "correcta": false},
+            {"texto": "Borrar el registro previo", "correcta": false}
+          ],
+          "explicacion": "Las actuaciones y cambios relevantes deben quedar explicados en el registro correspondiente."
+        }
+      ]
+    }
+  ]
+}

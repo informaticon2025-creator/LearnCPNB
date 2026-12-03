@@ -1,0 +1,51 @@
+{
+  "titulo": "Respuesta Inicial ante un Secuestro",
+  "descripcion": "Registra datos urgentes y activa la coordinación investigativa",
+  "categoria": "Protocolos de investigación penal",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Analizar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Ante un reporte de secuestro, escucha con atención, registra las circunstancias y los datos de contacto disponibles y comunica el caso de inmediato por los canales institucionales. Conserva los mensajes u otros elementos recibidos sin alterarlos y sigue las instrucciones de la autoridad responsable."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Responde sin perder información",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué conviene hacer al recibir un reporte urgente?",
+          "opciones": [
+            {"texto": "Registrar lo comunicado y activar de inmediato la coordinación institucional", "correcta": true},
+            {"texto": "Prometer un resultado antes de verificar los datos", "correcta": false},
+            {"texto": "Publicar los detalles en redes sociales", "correcta": false},
+            {"texto": "Esperar varios días antes de informar", "correcta": false}
+          ],
+          "explicacion": "El registro cuidadoso y la comunicación inmediata permiten que las autoridades responsables coordinen la respuesta."
+        },
+        {
+          "pregunta": "¿Cómo se deben conservar mensajes relevantes recibidos?",
+          "opciones": [
+            {"texto": "Sin alterarlos y dejando constancia de cómo se recibieron", "correcta": true},
+            {"texto": "Editándolos para resumir su contenido", "correcta": false},
+            {"texto": "Reenviándolos públicamente", "correcta": false},
+            {"texto": "Eliminando el original después de leerlo", "correcta": false}
+          ],
+          "explicacion": "Preservar el material original y documentar su recepción facilita su valoración posterior."
+        },
+        {
+          "pregunta": "¿Qué debe evitarse al actuar ante el caso?",
+          "opciones": [
+            {"texto": "Seguir las instrucciones de la autoridad responsable", "correcta": false},
+            {"texto": "Alterar los elementos recibidos o difundir información sensible", "correcta": true},
+            {"texto": "Anotar los datos de contacto disponibles", "correcta": false},
+            {"texto": "Comunicar el reporte por canales institucionales", "correcta": false}
+          ],
+          "explicacion": "La difusión o alteración puede comprometer la privacidad y la investigación; se utilizan canales institucionales."
+        }
+      ]
+    }
+  ]
+}

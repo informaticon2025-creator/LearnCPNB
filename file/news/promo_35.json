@@ -1,0 +1,41 @@
+{
+  "titulo": "Registro de Acceso al Lugar de Investigación",
+  "descripcion": "Controla quién ingresa, cuándo y con qué propósito",
+  "categoria": "Actas y documentación policial",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Verificar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Un control de acceso permite identificar a las personas que ingresan al área resguardada y explicar sus intervenciones. Registra de forma clara la identidad, hora, motivo y actividad pertinente, conforme al procedimiento aplicable."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Completa un registro trazable",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué datos ayudan a reconstruir quién ingresó y por qué?",
+          "opciones": [
+            {"texto": "Identidad, hora, motivo y actuación realizada", "correcta": true},
+            {"texto": "Solo el nombre del primer funcionario", "correcta": false},
+            {"texto": "Una lista sin fechas ni identificación", "correcta": false},
+            {"texto": "Una nota escrita al finalizar el mes", "correcta": false}
+          ],
+          "explicacion": "Un registro contemporáneo con datos suficientes permite revisar accesos y actuaciones de manera ordenada."
+        },
+        {
+          "pregunta": "Una persona necesita entrar por una tarea técnica. ¿Qué corresponde?",
+          "opciones": [
+            {"texto": "Permitir el acceso controlado y dejar constancia", "correcta": true},
+            {"texto": "Dejarla entrar sin anotarlo para ahorrar tiempo", "correcta": false},
+            {"texto": "Permitirle invitar a otras personas", "correcta": false},
+            {"texto": "Borrar el registro al salir", "correcta": false}
+          ],
+          "explicacion": "El acceso necesario se controla y documenta; así se conserva el historial de presencia en el área."
+        }
+      ]
+    }
+  ]
+}

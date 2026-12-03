@@ -1,0 +1,41 @@
+{
+  "titulo": "Actuación Inicial ante un Homicidio",
+  "descripcion": "Prioriza seguridad, resguardo y coordinación pericial",
+  "categoria": "Protocolos de investigación penal",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Continuar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "La respuesta inicial ante una muerte violenta exige atender riesgos y necesidades urgentes, proteger el lugar y comunicar el hecho a las autoridades competentes. La inspección y el levantamiento deben coordinarse con el personal especializado y quedar documentados conforme al protocolo."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Aplica prioridades en el lugar",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué prioridad se mantiene incluso al proteger el lugar?",
+          "opciones": [
+            {"texto": "Atender riesgos y preservar la vida de las personas", "correcta": true},
+            {"texto": "Permitir el ingreso de curiosos", "correcta": false},
+            {"texto": "Mover indicios para despejar el acceso", "correcta": false},
+            {"texto": "Difundir imágenes del sitio", "correcta": false}
+          ],
+          "explicacion": "La seguridad y atención de emergencias preceden a la preservación material; cualquier cambio necesario se comunica y documenta."
+        },
+        {
+          "pregunta": "¿Quién debe realizar las actuaciones técnicas especializadas?",
+          "opciones": [
+            {"texto": "Personal competente coordinado conforme al protocolo", "correcta": true},
+            {"texto": "Cualquier persona presente", "correcta": false},
+            {"texto": "Únicamente quien llegó primero, sin coordinación", "correcta": false},
+            {"texto": "Testigos que quieran colaborar", "correcta": false}
+          ],
+          "explicacion": "Las diligencias periciales se coordinan con personal especializado y las autoridades competentes."
+        }
+      ]
+    }
+  ]
+}

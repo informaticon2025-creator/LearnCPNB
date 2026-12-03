@@ -1,0 +1,41 @@
+{
+  "titulo": "Atención Respetuosa a Víctimas y Testigos",
+  "descripcion": "Protege la dignidad, privacidad y seguridad durante la investigación",
+  "categoria": "Fundamentos jurídicos",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Practicar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "La actuación investigativa debe tratar a víctimas y testigos con respeto, proteger la información personal y evitar exposiciones innecesarias. Recoge solo la información pertinente, explica el propósito de la diligencia y canaliza necesidades de protección por las vías competentes."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Escoge un trato adecuado",
+      "preguntas": [
+        {
+          "pregunta": "Una persona afectada comparte información sensible. ¿Qué respuesta es apropiada?",
+          "opciones": [
+            {"texto": "Tratarla con respeto y limitar la difusión a los canales autorizados", "correcta": true},
+            {"texto": "Compartir el relato en redes para pedir opiniones", "correcta": false},
+            {"texto": "Presionarla para obtener una respuesta inmediata", "correcta": false},
+            {"texto": "Repetir el relato frente a personas sin necesidad", "correcta": false}
+          ],
+          "explicacion": "La dignidad y privacidad requieren un trato respetuoso y el manejo de información por vías autorizadas."
+        },
+        {
+          "pregunta": "¿Cómo se debe actuar si la persona manifiesta una necesidad de protección?",
+          "opciones": [
+            {"texto": "Ignorarla hasta concluir todas las diligencias", "correcta": false},
+            {"texto": "Escucharla y canalizarla por la vía competente", "correcta": true},
+            {"texto": "Publicarla para que otras personas decidan", "correcta": false},
+            {"texto": "Prometer medidas fuera de las atribuciones", "correcta": false}
+          ],
+          "explicacion": "Las necesidades se atienden y remiten a la autoridad o servicio competente, sin prometer medidas que no corresponden."
+        }
+      ]
+    }
+  ]
+}

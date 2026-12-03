@@ -1,0 +1,41 @@
+{
+  "titulo": "Disposición Final de Evidencias",
+  "descripcion": "Verifica la autorización y documenta el destino de los elementos",
+  "categoria": "Actas y documentación policial",
+  "fecha": "21/11/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Resolver",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "El destino de una evidencia no se decide informalmente. Antes de devolverla, destruirla o trasladarla, debe existir la autorización correspondiente y dejarse constancia verificable de la decisión, fecha, responsable y destino, de acuerdo con el protocolo aplicable."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Comprueba antes de cerrar",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué debe verificarse antes de dar destino final a un elemento?",
+          "opciones": [
+            {"texto": "La autorización competente y el procedimiento aplicable", "correcta": true},
+            {"texto": "La opinión informal de cualquier persona presente", "correcta": false},
+            {"texto": "Que el elemento ya no parezca útil", "correcta": false},
+            {"texto": "Que no exista espacio en el depósito", "correcta": false}
+          ],
+          "explicacion": "La disposición requiere fundamento y autorización conforme al procedimiento, no una decisión improvisada."
+        },
+        {
+          "pregunta": "¿Qué información conviene documentar al ejecutar la decisión?",
+          "opciones": [
+            {"texto": "Decisión, fecha, responsable y destino", "correcta": true},
+            {"texto": "Solo una nota sin identificar el elemento", "correcta": false},
+            {"texto": "Únicamente el nombre de quien lo encontró", "correcta": false},
+            {"texto": "Nada, si el elemento fue trasladado", "correcta": false}
+          ],
+          "explicacion": "Una constancia completa permite verificar qué ocurrió con el elemento y quién ejecutó la actuación."
+        }
+      ]
+    }
+  ]
+}
