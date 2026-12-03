@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=129">
+  <link rel="stylesheet" href="style/css.css?v=133">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -244,17 +244,10 @@
           </div>
         </div>
       </div>
+      <p class="practice-map-status" id="practiceMapStatus" role="status" aria-live="polite">Cargando mapa...</p>
       <div class="view-heading">
         <p class="view-eyebrow">EL CONOCIMIENTO ES PODER</p>
         <h1 id="functionHeading">CIENCIAS POLICIALES</h1>
-      </div>
-      <div class="function-panel-toggles" role="group" aria-label="Secciones de función policial">
-        <button class="promo-catalog-trigger" id="functionMaterialOpen" type="button" aria-expanded="false" aria-controls="functionMaterialSection">
-          Lee tus Guias
-        </button>
-        <button class="promo-catalog-trigger" id="promoCatalogOpen" type="button" aria-expanded="false" aria-controls="promoCatalogView">
-          Practicar
-        </button>
       </div>
       <section class="promo-catalog-section" id="promoCatalogView" aria-labelledby="promoCatalogHeading" hidden>
         <div class="promo-catalog-header">
@@ -269,24 +262,22 @@
       <section class="practice-map-card" aria-label="Mapa de progreso de prácticas">
         <div class="practice-map-scroll" id="practiceMapScroll" role="region" tabindex="0"
           aria-label="Recorrido de actividades">
-          <p class="practice-map-status" id="practiceMapStatus" role="status" aria-live="polite">Cargando mapa...</p>
           <div class="practice-map-route" id="practiceMapRoute"></div>
         </div>
       </section>
+    </section>
+
+    <section class="guides-view" id="guidesView" aria-labelledby="functionKeysHeading" hidden>
+      <div class="view-heading">
+        <p class="view-eyebrow">GUÍAS DE FUNCIÓN POLICIAL</p>
+        <h1 id="functionKeysHeading" tabindex="-1">Inf. PNB</h1>
+        <p class="function-catalog-help">Tu informacion en base policial.</p>
+      </div>
       <p class="practice-cooldown-notice" id="practiceCooldownNotice" role="status" aria-live="polite" hidden></p>
-      <dialog class="function-material-dialog" id="functionMaterialDialog" aria-labelledby="functionKeysHeading">
-        <section class="function-section" id="functionMaterialSection" aria-labelledby="functionKeysHeading" hidden>
-          <div class="promo-catalog-header">
-            <div>
-              <h2 class="section-heading" id="functionKeysHeading" tabindex="-1">Inf. PNB</h2>
-              <p class="function-catalog-help">Tu informacion en base policial.</p>
-            </div>
-            <button class="function-material-close" id="functionMaterialClose" type="button" aria-label="Cerrar guías">×</button>
-          </div>
-          <div class="function-categories" id="functionCategories" aria-live="polite"></div>
-          <p class="content-status" id="functionStatus" role="status" aria-live="polite">Cargando material...</p>
-        </section>
-      </dialog>
+      <section class="function-section" aria-label="Material de Guías">
+        <div class="function-categories" id="functionCategories" aria-live="polite"></div>
+        <p class="content-status" id="functionStatus" role="status" aria-live="polite">Cargando material...</p>
+      </section>
     </section>
 
     <button class="key-practice-launch" id="keyPracticeLaunch" type="button" hidden>Practica</button>
@@ -303,34 +294,43 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <p>&copy; Desarrolladores de Sistemas Orientado de Nivel <strong>(DSON)</strong></p>
-  </footer>
   <section class="ad-inline-placement" id="inlineAdPlacement" aria-label="Anuncio" hidden>
     <p class="ad-inline-label">Anuncio</p>
   </section>
 
-  <nav class="bottom-nav" aria-label="Navegación principal">
-    <button class="bottom-nav-button" type="button" data-page="function">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M12 3 20 7v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V7l8-4Z"></path>
-        <path d="m9 12 2 2 4-4"></path>
-      </svg>
-      <span>INICIO</span>
-    </button>
-    <button class="bottom-nav-button" type="button" data-page="laws">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M6 3h9l5 5v13H6V3Zm9 0v5h5M9 13h8M9 17h8"></path>
-      </svg>
-      <span>Leyes</span>
-    </button>
-    <button class="bottom-nav-button" type="button" data-page="home" aria-current="page">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M4 5h16v15H4V5ZM8 9h8M8 13h8M8 17h4M4 8H2v10a2 2 0 0 0 2 2"></path>
-      </svg>
-      <span>Noticias</span>
-    </button>
-  </nav>
+  <div class="bottom-nav-dock">
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button class="bottom-nav-button" type="button" data-page="function">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 3 20 7v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V7l8-4Z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+        <span>INICIO</span>
+      </button>
+      <button class="bottom-nav-button" type="button" data-page="laws">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6 3h9l5 5v13H6V3Zm9 0v5h5M9 13h8M9 17h8"></path>
+        </svg>
+        <span>Leyes</span>
+      </button>
+      <button class="bottom-nav-button" type="button" data-page="guides">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z"></path>
+          <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20"></path>
+        </svg>
+        <span>Guías</span>
+      </button>
+      <button class="bottom-nav-button" type="button" data-page="home" aria-current="page">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 5h16v15H4V5ZM8 9h8M8 13h8M8 17h4M4 8H2v10a2 2 0 0 0 2 2"></path>
+        </svg>
+        <span>Noticias</span>
+      </button>
+    </nav>
+    <footer class="site-footer">
+      <p>&copy; Desarrolladores de Sistemas Orientado de Nivel <strong>(DSON)</strong></p>
+    </footer>
+  </div>
 
   <dialog class="law-dialog" id="lawDialog" aria-labelledby="lawDialogTitle">
     <div class="law-dialog-tools">
@@ -563,7 +563,7 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/register-sw.js"></script>
   <script src="interaction/news-media.js?v=3"></script>
   <script src="interaction/practice-lives.js"></script>
-  <script src="interaction/inter.js?v=33"></script>
+  <script src="interaction/inter.js?v=38"></script>
   <script>
 (function(orrx){
 var d = document,

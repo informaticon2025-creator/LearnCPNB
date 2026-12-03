@@ -84,7 +84,7 @@ function getLifeLossMessage(state) {
 
 function redirectToFunctionMaterial(cooldownUntil) {
   const url = new URL('index.html', document.baseURI);
-  url.searchParams.set('view', 'function');
+  url.searchParams.set('view', 'guides');
   url.searchParams.set('material', '1');
   url.searchParams.set('exhausted', '1');
   url.searchParams.set('until', String(cooldownUntil));

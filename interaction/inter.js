@@ -219,6 +219,9 @@ const practiceLivesStorageKey = practiceLives.storageKey;
 const maxPracticeLives = practiceLives.maxLives;
 let practiceLivesRefreshTimeout;
 let practiceRoutePromotions = [];
+let practiceMapResizeTimeout;
+let latestPracticeMapState;
+let practiceMapResizeHandlerAttached = false;
 const prefetchedPracticeIds = new Set();
 let initialPracticePrefetchStarted = false;
 
@@ -305,6 +308,17 @@ function createFunctionResourceIcon(kind) {
   return icon;
 }
 
+function updateBottomNavCurrentPage(activePage) {
+  document.querySelectorAll('.bottom-nav-button').forEach(button => {
+    const isActive = button.dataset.page === activePage;
+    if (isActive) {
+      button.setAttribute('aria-current', 'page');
+    } else {
+      button.removeAttribute('aria-current');
+    }
+  });
+}
+
 function showView(view) {
   const activePage = view === 'keys' || view === 'search' ? currentPage : view;
   const functionHeading = document.querySelector('#functionView > .view-heading');
@@ -314,6 +328,7 @@ function showView(view) {
   document.getElementById('homeView').hidden = view !== 'home';
   document.getElementById('lawsView').hidden = view !== 'laws';
   document.getElementById('functionView').hidden = view !== 'function';
+  document.getElementById('guidesView').hidden = view !== 'guides';
   document.getElementById('resultsPanel').hidden = view !== 'keys' && view !== 'search';
 
   if (view === 'function') {
@@ -322,13 +337,7 @@ function showView(view) {
     }, 5000);
   }
 
-  document.querySelectorAll('.bottom-nav-button').forEach(button => {
-    if (button.dataset.page === activePage) {
-      button.setAttribute('aria-current', 'page');
-    } else {
-      button.removeAttribute('aria-current');
-    }
-  });
+  updateBottomNavCurrentPage(activePage);
 }
 
 function openMainView(view) {
@@ -352,7 +361,7 @@ document.querySelectorAll('.bottom-nav-button').forEach(button => {
 });
 
 const appMain = document.querySelector('.app-main');
-const mainPages = ['home', 'laws', 'function'];
+const mainPages = ['home', 'laws', 'function', 'guides'];
 let swipeStart = null;
 
 appMain.addEventListener('touchstart', event => {
@@ -394,7 +403,7 @@ function loadViewContent(view) {
   else if (view === 'function') {
     loadFunctionResources();
     loadPromoCatalog();
-  }
+  } else if (view === 'guides') loadFunctionResources();
 }
 
 function updateSearchPlaceholder() {
@@ -402,7 +411,8 @@ function updateSearchPlaceholder() {
   const placeholders = {
     home: ['Evento', 'Buscar noticias'],
     laws: ['Articulo', 'Buscar artículos de leyes'],
-    function: ['Lean', 'Buscar temas de función policial']
+    function: ['Lean', 'Buscar temas de función policial'],
+    guides: ['Guías', 'Buscar en guías']
   };
   const [placeholder, label] = placeholders[currentPage];
   input.placeholder = placeholder;
@@ -773,6 +783,18 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   const route = document.getElementById('practiceMapRoute');
   const status = document.getElementById('practiceMapStatus');
   if (!route || !status) return;
+  latestPracticeMapState = { practices, completedPromoIds, firstIncompletePromoId };
+  if (!practiceMapResizeHandlerAttached) {
+    window.addEventListener('resize', () => {
+      window.clearTimeout(practiceMapResizeTimeout);
+      practiceMapResizeTimeout = window.setTimeout(() => {
+        const latest = latestPracticeMapState;
+        if (latest) renderPracticeMap(latest.practices, latest.completedPromoIds, latest.firstIncompletePromoId);
+      }, 120);
+    });
+    practiceMapResizeHandlerAttached = true;
+  }
+
   const wrapTooltipText = (text, maxLength) => {
     const lines = [];
     text.split(/\s+/).forEach(word => {
@@ -810,13 +832,63 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   route.replaceChildren();
   const namespace = 'http://www.w3.org/2000/svg';
   const width = 500;
-  const top = 68;
-  const sectionEntries = [...sections.entries()];
-  const rowHeights = sectionEntries.map(([, sectionPractices]) =>
-    Math.max(150, Math.ceil(sectionPractices.length / 2) * 50 + 70)
+  const top = 64;
+  const padding = 60;
+  const viewportWidth = route.clientWidth || width;
+  const columns = Math.max(6, Math.min(7, Math.floor(viewportWidth / 70)));
+  const cellSize = (width - padding * 2) / (columns - 1);
+  const spacingFactors = [1.12, 0.88];
+  const horizontalWeights = Array.from(
+    { length: columns - 1 },
+    (_, index) => spacingFactors[index % spacingFactors.length]
   );
-  const height = top + rowHeights.reduce((total, rowHeight) => total + rowHeight, 0) + 82;
-  const shieldPositions = [110, 390, 110, 390, 110, 390, 110, 390];
+  const horizontalWeightTotal = horizontalWeights.reduce((total, weight) => total + weight, 0);
+  const columnPositions = [padding];
+  horizontalWeights.forEach(weight => {
+    columnPositions.push(
+      columnPositions[columnPositions.length - 1] +
+      (width - padding * 2) * weight / horizontalWeightTotal
+    );
+  });
+  const sectionEntries = [...sections.entries()];
+  const routeNodes = [];
+  let practiceCount = 0;
+  let completedCount = 0;
+  sectionEntries.forEach(([name, sectionPractices]) => {
+    practiceCount += sectionPractices.length;
+    completedCount += sectionPractices.filter(practice => practice.completed).length;
+    const completedInSection = sectionPractices.filter(practice => practice.completed).length;
+    const sectionActivity = sectionPractices.find(practice =>
+      practice.keyPractice ? firstIncompletePromoId === undefined : practice.id === firstIncompletePromoId
+    );
+    routeNodes.push({
+      type: 'section',
+      name,
+      practices: sectionPractices,
+      completedInSection,
+      sectionActivity,
+      sectionUnlocked: Boolean(sectionActivity),
+      sectionCompleted: sectionPractices.every(practice => practice.completed)
+    });
+    sectionPractices.forEach(practice => routeNodes.push({ type: 'activity', practice }));
+  });
+  const rowCount = Math.ceil(routeNodes.length / columns);
+  const rowPositions = [top];
+  for (let row = 1; row < rowCount; row += 1) {
+    const spacingFactor = spacingFactors[(row - 1) % spacingFactors.length];
+    rowPositions.push(rowPositions[row - 1] + cellSize * spacingFactor);
+  }
+  routeNodes.forEach((node, index) => {
+    const row = Math.floor(index / columns);
+    const columnInRow = index % columns;
+    const column = row % 2 === 0 ? columnInRow : columns - 1 - columnInRow;
+    node.x = columnPositions[column];
+    node.y = rowPositions[row];
+  });
+  const lastNode = routeNodes[routeNodes.length - 1];
+  const nextRoundX = width / 2;
+  const nextRoundY = lastNode.y + cellSize * spacingFactors[(rowCount - 1) % spacingFactors.length];
+  const height = nextRoundY + 48;
   const svg = document.createElementNS(namespace, 'svg');
   svg.classList.add('practice-map-diagram');
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -824,211 +896,183 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   svg.setAttribute('aria-labelledby', 'practiceMapSvgTitle practiceMapSvgDescription');
   const svgTitle = document.createElementNS(namespace, 'title');
   svgTitle.id = 'practiceMapSvgTitle';
-  svgTitle.textContent = 'Recorrido de prácticas por secciones';
+  svgTitle.textContent = 'Recorrido de prácticas en cuadrícula';
   const svgDescription = document.createElementNS(namespace, 'desc');
   svgDescription.id = 'practiceMapSvgDescription';
-  svgDescription.textContent = 'Cada escudo representa una sección y cada punto una actividad. Al final se muestra la próxima ronda premium.';
+  svgDescription.textContent = 'El recorrido serpentea por filas; cada escudo representa una sección y cada punto una actividad. Al final se muestra la próxima ronda premium.';
   svg.append(svgTitle, svgDescription);
 
-  let nextY = top;
-  const points = sectionEntries.map(([name, sectionPractices], index) => {
-    const point = {
-      name,
-      practices: sectionPractices,
-      x: shieldPositions[index % shieldPositions.length],
-      y: nextY,
-      rowHeight: rowHeights[index]
-    };
-    nextY += rowHeights[index];
-    return point;
-  });
   const roadPath = document.createElementNS(namespace, 'path');
   roadPath.classList.add('practice-map-road');
   const roadCenterPath = document.createElementNS(namespace, 'path');
   roadCenterPath.classList.add('practice-map-road-center');
-  let pathData = `M ${points[0].x} ${points[0].y}`;
-  points.forEach((point, index) => {
-    const nextPoint = points[index + 1] || { x: width / 2, y: point.y + point.rowHeight + 34 };
-    const controlY = point.rowHeight / 2;
-    pathData += ` C ${point.x} ${point.y + controlY}, ${nextPoint.x} ${nextPoint.y - controlY}, ${nextPoint.x} ${nextPoint.y}`;
+  let pathData = `M ${routeNodes[0].x} ${routeNodes[0].y}`;
+  routeNodes.slice(1).forEach(node => {
+    pathData += ` L ${node.x} ${node.y}`;
   });
+  pathData += ` L ${lastNode.x} ${nextRoundY}`;
+  if (lastNode.x !== nextRoundX) pathData += ` L ${nextRoundX} ${nextRoundY}`;
   roadPath.setAttribute('d', pathData);
   roadCenterPath.setAttribute('d', pathData);
   svg.append(roadPath, roadCenterPath);
 
-  let practiceCount = 0;
-  let completedCount = 0;
-  points.forEach((point, index) => {
-    const { name, practices: sectionPractices } = point;
-    practiceCount += sectionPractices.length;
-    completedCount += sectionPractices.filter(practice => practice.completed).length;
-
-    const nextPoint = points[index + 1] || { x: width / 2, y: point.y + point.rowHeight + 34 };
-    const controlY = point.rowHeight / 2;
-    const completedInSection = sectionPractices.filter(practice => practice.completed).length;
-    const sectionActivity = sectionPractices.find(practice =>
-      practice.keyPractice ? firstIncompletePromoId === undefined : practice.id === firstIncompletePromoId
-    );
-    const sectionUnlocked = Boolean(sectionActivity);
-    const sectionCompleted = sectionPractices.every(practice => practice.completed);
-    const sectionShield = document.createElementNS(namespace, 'g');
-    sectionShield.classList.add('practice-map-section');
-    if (sectionCompleted) sectionShield.classList.add('practice-map-section--completed');
-    else if (!sectionUnlocked) sectionShield.classList.add('practice-map-section--locked');
-    sectionShield.setAttribute('transform', `translate(${point.x} ${point.y})`);
-    sectionShield.setAttribute(
-      'aria-label',
-      sectionCompleted
-        ? `${name}: sección completada`
-        : `${name}: ${completedInSection} de ${sectionPractices.length} actividades completadas${sectionUnlocked ? ', disponible' : ', bloqueada'}`
-    );
-    sectionShield.setAttribute('role', 'button');
-    sectionShield.setAttribute('tabindex', '0');
-    sectionShield.setAttribute('aria-disabled', String(!sectionUnlocked));
-    const openSection = () => {
-      if (!sectionUnlocked) {
-        status.textContent = 'Completa el punto disponible para desbloquear la siguiente actividad.';
-        return;
-      }
-      openPracticeActivity(sectionActivity.id, sectionActivity.keyPractice);
-    };
-    sectionShield.addEventListener('click', openSection);
-    sectionShield.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        openSection();
-      }
-    });
-    const sectionTooltip = document.createElementNS(namespace, 'g');
-    sectionTooltip.classList.add('practice-map-tooltip', 'practice-map-section-tooltip');
-    if (sectionCompleted) sectionTooltip.classList.add('practice-map-tooltip--completed');
-    const sectionTitleLines = wrapTooltipText(name, 29);
-    const sectionTooltipHeight = sectionTitleLines.length * 13 + 20;
-    sectionTooltip.setAttribute(
-      'transform',
-      `translate(${point.x < width / 2 ? 24 : -224} ${-sectionTooltipHeight / 2})`
-    );
-    const sectionTooltipRect = document.createElementNS(namespace, 'rect');
-    sectionTooltipRect.setAttribute('width', '200');
-    sectionTooltipRect.setAttribute('height', String(sectionTooltipHeight));
-    sectionTooltipRect.setAttribute('rx', '8');
-    const sectionTooltipTitle = document.createElementNS(namespace, 'text');
-    sectionTooltipTitle.setAttribute('x', '9');
-    sectionTooltipTitle.setAttribute('y', '15');
-    sectionTitleLines.forEach((line, lineIndex) => {
-      const lineElement = document.createElementNS(namespace, 'tspan');
-      lineElement.setAttribute('x', '9');
-      lineElement.setAttribute('dy', lineIndex ? '12' : '0');
-      lineElement.textContent = line;
-      sectionTooltipTitle.appendChild(lineElement);
-    });
-    const sectionTooltipCount = document.createElementNS(namespace, 'text');
-    sectionTooltipCount.setAttribute('x', '9');
-    sectionTooltipCount.setAttribute('y', String(sectionTooltipHeight - 6));
-    sectionTooltipCount.textContent = `${completedInSection}/${sectionPractices.length} completadas`;
-    sectionTooltip.append(sectionTooltipRect, sectionTooltipTitle, sectionTooltipCount);
-    sectionShield.appendChild(sectionTooltip);
-    const shieldHitArea = document.createElementNS(namespace, 'circle');
-    shieldHitArea.setAttribute('r', '29');
-    shieldHitArea.setAttribute('fill', 'transparent');
-    sectionShield.appendChild(shieldHitArea);
-    const shieldPath = document.createElementNS(namespace, 'path');
-    shieldPath.classList.add('practice-map-shield');
-    shieldPath.setAttribute('d', 'M 0 -21 l 17 8 v 10 c 0 11 -7 18 -17 23 -10 -5 -17 -12 -17 -23 v -10 Z');
-    shieldPath.setAttribute('transform', 'scale(0.9)');
-    sectionShield.appendChild(shieldPath);
-    svg.appendChild(sectionShield);
-
-    sectionPractices.forEach((practice, markerIndex) => {
-      const progress = (markerIndex + 1) / (sectionPractices.length + 1);
-      const inverse = 1 - progress;
-      const x = inverse ** 3 * point.x
-        + 3 * inverse ** 2 * progress * point.x
-        + 3 * inverse * progress ** 2 * nextPoint.x
-        + progress ** 3 * nextPoint.x;
-      const y = inverse ** 3 * point.y
-        + 3 * inverse ** 2 * progress * (point.y + controlY)
-        + 3 * inverse * progress ** 2 * (nextPoint.y - controlY)
-        + progress ** 3 * nextPoint.y;
-      const unlocked = practice.keyPractice ? firstIncompletePromoId === undefined : practice.id === firstIncompletePromoId;
-      const marker = document.createElementNS(namespace, 'g');
-      marker.classList.add('practice-map-activity');
-      if (practice.completed) marker.classList.add('practice-map-activity--completed');
-      else if (!unlocked) marker.classList.add('practice-map-activity--locked');
-      marker.setAttribute('transform', `translate(${x} ${y})`);
-      marker.setAttribute(
+  routeNodes.forEach(node => {
+    if (node.type === 'section') {
+      const {
+        name,
+        practices: sectionPractices,
+        completedInSection,
+        sectionActivity,
+        sectionUnlocked,
+        sectionCompleted,
+        x,
+        y
+      } = node;
+      const sectionShield = document.createElementNS(namespace, 'g');
+      sectionShield.classList.add('practice-map-section');
+      if (sectionCompleted) sectionShield.classList.add('practice-map-section--completed');
+      else if (!sectionUnlocked) sectionShield.classList.add('practice-map-section--locked');
+      sectionShield.setAttribute('transform', `translate(${x} ${y})`);
+      sectionShield.setAttribute(
         'aria-label',
-        practice.completed
-          ? `Completada: ${practice.title}`
-          : unlocked
-            ? `Continuar actividad: ${practice.title}`
-            : `Bloqueada: ${practice.title}. Completa las actividades anteriores.`
+        sectionCompleted
+          ? `${name}: sección completada`
+          : `${name}: ${completedInSection} de ${sectionPractices.length} actividades completadas${sectionUnlocked ? ', disponible' : ', bloqueada'}`
       );
-      marker.setAttribute('role', practice.completed ? 'img' : 'button');
-      if (!practice.completed) {
-        marker.setAttribute('tabindex', '0');
-        marker.setAttribute('aria-disabled', String(!unlocked));
-        const open = () => {
-          if (!unlocked) {
-            status.textContent = 'Completa el punto disponible para desbloquear la siguiente actividad.';
-            return;
-          }
-          openPracticeActivity(practice.id, practice.keyPractice);
-        };
-        marker.addEventListener('click', open);
-        marker.addEventListener('keydown', event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            open();
-          }
-        });
-      }
-      const markerTooltip = document.createElementNS(namespace, 'g');
-      markerTooltip.classList.add('practice-map-tooltip', 'practice-map-activity-tooltip');
-      if (practice.completed) markerTooltip.classList.add('practice-map-tooltip--completed');
-      const titleLines = wrapTooltipText(practice.title, 29);
-      const markerTooltipHeight = titleLines.length * 13 + 12;
-      markerTooltip.setAttribute(
+      sectionShield.setAttribute('role', 'button');
+      sectionShield.setAttribute('tabindex', '0');
+      sectionShield.setAttribute('aria-disabled', String(!sectionUnlocked));
+      const openSection = () => {
+        if (!sectionUnlocked) {
+          status.textContent = 'Completa el punto disponible para desbloquear la siguiente actividad.';
+          return;
+        }
+        openPracticeActivity(sectionActivity.id, sectionActivity.keyPractice);
+      };
+      sectionShield.addEventListener('click', openSection);
+      sectionShield.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openSection();
+        }
+      });
+      const sectionTooltip = document.createElementNS(namespace, 'g');
+      sectionTooltip.classList.add('practice-map-tooltip', 'practice-map-section-tooltip');
+      if (sectionCompleted) sectionTooltip.classList.add('practice-map-tooltip--completed');
+      const sectionTitleLines = wrapTooltipText(name, 29);
+      const sectionTooltipHeight = sectionTitleLines.length * 13 + 20;
+      sectionTooltip.setAttribute(
         'transform',
-        `translate(${x < width / 2 ? 14 : -204} ${-markerTooltipHeight / 2})`
+        `translate(${x < width / 2 ? 24 : -224} ${-sectionTooltipHeight / 2})`
       );
-      const markerTooltipRect = document.createElementNS(namespace, 'rect');
-      markerTooltipRect.setAttribute('width', '200');
-      markerTooltipRect.setAttribute('height', String(markerTooltipHeight));
-      markerTooltipRect.setAttribute('rx', '8');
-      const markerTooltipText = document.createElementNS(namespace, 'text');
-      markerTooltipText.setAttribute('x', '9');
-      markerTooltipText.setAttribute('y', '15');
-      titleLines.forEach((line, lineIndex) => {
+      const sectionTooltipRect = document.createElementNS(namespace, 'rect');
+      sectionTooltipRect.setAttribute('width', '200');
+      sectionTooltipRect.setAttribute('height', String(sectionTooltipHeight));
+      sectionTooltipRect.setAttribute('rx', '8');
+      const sectionTooltipTitle = document.createElementNS(namespace, 'text');
+      sectionTooltipTitle.setAttribute('x', '9');
+      sectionTooltipTitle.setAttribute('y', '15');
+      sectionTitleLines.forEach((line, lineIndex) => {
         const lineElement = document.createElementNS(namespace, 'tspan');
         lineElement.setAttribute('x', '9');
-        lineElement.setAttribute('dy', lineIndex ? '13' : '0');
+        lineElement.setAttribute('dy', lineIndex ? '12' : '0');
         lineElement.textContent = line;
-        markerTooltipText.appendChild(lineElement);
+        sectionTooltipTitle.appendChild(lineElement);
       });
-      markerTooltip.append(markerTooltipRect, markerTooltipText);
-      marker.appendChild(markerTooltip);
-      const hitArea = document.createElementNS(namespace, 'circle');
-      hitArea.setAttribute('r', '16');
-      hitArea.setAttribute('fill', 'transparent');
-      marker.appendChild(hitArea);
-      const activityPoint = document.createElementNS(namespace, 'circle');
-      activityPoint.classList.add('practice-map-point');
-      activityPoint.setAttribute('r', '7');
-      marker.appendChild(activityPoint);
-      svg.appendChild(marker);
+      const sectionTooltipCount = document.createElementNS(namespace, 'text');
+      sectionTooltipCount.setAttribute('x', '9');
+      sectionTooltipCount.setAttribute('y', String(sectionTooltipHeight - 6));
+      sectionTooltipCount.textContent = `${completedInSection}/${sectionPractices.length} completadas`;
+      sectionTooltip.append(sectionTooltipRect, sectionTooltipTitle, sectionTooltipCount);
+      sectionShield.appendChild(sectionTooltip);
+      const shieldHitArea = document.createElementNS(namespace, 'circle');
+      shieldHitArea.setAttribute('r', '29');
+      shieldHitArea.setAttribute('fill', 'transparent');
+      sectionShield.appendChild(shieldHitArea);
+      const shieldPath = document.createElementNS(namespace, 'path');
+      shieldPath.classList.add('practice-map-shield');
+      shieldPath.setAttribute('d', 'M 0 -21 l 17 8 v 10 c 0 11 -7 18 -17 23 -10 -5 -17 -12 -17 -23 v -10 Z');
+      shieldPath.setAttribute('transform', 'scale(0.9)');
+      sectionShield.appendChild(shieldPath);
+      svg.appendChild(sectionShield);
+      return;
+    }
+
+    const { practice, x, y } = node;
+    const unlocked = practice.keyPractice ? firstIncompletePromoId === undefined : practice.id === firstIncompletePromoId;
+    const marker = document.createElementNS(namespace, 'g');
+    marker.classList.add('practice-map-activity');
+    if (practice.completed) marker.classList.add('practice-map-activity--completed');
+    else if (!unlocked) marker.classList.add('practice-map-activity--locked');
+    marker.setAttribute('transform', `translate(${x} ${y})`);
+    marker.setAttribute(
+      'aria-label',
+      practice.completed
+        ? `Completada: ${practice.title}`
+        : unlocked
+          ? `Continuar actividad: ${practice.title}`
+          : `Bloqueada: ${practice.title}. Completa las actividades anteriores.`
+    );
+    marker.setAttribute('role', practice.completed ? 'img' : 'button');
+    if (!practice.completed) {
+      marker.setAttribute('tabindex', '0');
+      marker.setAttribute('aria-disabled', String(!unlocked));
+      const open = () => {
+        if (!unlocked) {
+          status.textContent = 'Completa el punto disponible para desbloquear la siguiente actividad.';
+          return;
+        }
+        openPracticeActivity(practice.id, practice.keyPractice);
+      };
+      marker.addEventListener('click', open);
+      marker.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open();
+        }
+      });
+    }
+    const markerTooltip = document.createElementNS(namespace, 'g');
+    markerTooltip.classList.add('practice-map-tooltip', 'practice-map-activity-tooltip');
+    if (practice.completed) markerTooltip.classList.add('practice-map-tooltip--completed');
+    const titleLines = wrapTooltipText(practice.title, 29);
+    const markerTooltipHeight = titleLines.length * 13 + 12;
+    markerTooltip.setAttribute(
+      'transform',
+      `translate(${x < width / 2 ? 14 : -204} ${-markerTooltipHeight / 2})`
+    );
+    const markerTooltipRect = document.createElementNS(namespace, 'rect');
+    markerTooltipRect.setAttribute('width', '200');
+    markerTooltipRect.setAttribute('height', String(markerTooltipHeight));
+    markerTooltipRect.setAttribute('rx', '8');
+    const markerTooltipText = document.createElementNS(namespace, 'text');
+    markerTooltipText.setAttribute('x', '9');
+    markerTooltipText.setAttribute('y', '15');
+    titleLines.forEach((line, lineIndex) => {
+      const lineElement = document.createElementNS(namespace, 'tspan');
+      lineElement.setAttribute('x', '9');
+      lineElement.setAttribute('dy', lineIndex ? '13' : '0');
+      lineElement.textContent = line;
+      markerTooltipText.appendChild(lineElement);
     });
+    markerTooltip.append(markerTooltipRect, markerTooltipText);
+    marker.appendChild(markerTooltip);
+    const hitArea = document.createElementNS(namespace, 'circle');
+    hitArea.setAttribute('r', '16');
+    hitArea.setAttribute('fill', 'transparent');
+    marker.appendChild(hitArea);
+    const activityPoint = document.createElementNS(namespace, 'circle');
+    activityPoint.classList.add('practice-map-point');
+    activityPoint.setAttribute('r', '7');
+    marker.appendChild(activityPoint);
+    svg.appendChild(marker);
   });
 
-  const lastPoint = points[points.length - 1];
   const nextRound = document.createElementNS(namespace, 'g');
   nextRound.classList.add('practice-map-next-round');
   nextRound.setAttribute('role', 'img');
   nextRound.setAttribute('aria-label', 'Desbloquea la próxima ronda premium.');
-  nextRound.setAttribute(
-    'transform',
-    `translate(${width / 2} ${lastPoint.y + lastPoint.rowHeight + 34})`
-  );
+  nextRound.setAttribute('transform', `translate(${nextRoundX} ${nextRoundY})`);
   const nextRoundBackground = document.createElementNS(namespace, 'rect');
   nextRoundBackground.setAttribute('x', '-130');
   nextRoundBackground.setAttribute('y', '-21');
@@ -2354,7 +2398,7 @@ function showAlphabet() {
   renderAlphabet();
 }
 
-document.getElementById('functionView').addEventListener('click', event => {
+document.getElementById('guidesView').addEventListener('click', event => {
   const toggle = event.target.closest('[data-function-keys-toggle]');
   if (toggle) {
     const options = document.getElementById(toggle.getAttribute('aria-controls'));
@@ -2375,12 +2419,9 @@ document.getElementById('functionView').addEventListener('click', event => {
 });
 
 const promoCatalogOpen = document.getElementById('promoCatalogOpen');
-const functionMaterialOpen = document.getElementById('functionMaterialOpen');
 const promoCatalogView = document.getElementById('promoCatalogView');
-const functionPanelToggles = document.querySelector('.function-panel-toggles');
 const practiceMapCard = document.querySelector('.practice-map-card');
-const functionMaterialSection = document.getElementById('functionMaterialSection');
-const functionMaterialDialog = document.getElementById('functionMaterialDialog');
+const practiceMapStatus = document.getElementById('practiceMapStatus');
 const functionPanelAnimations = new WeakMap();
 
 function setFunctionPanelVisibility(panel, visible) {
@@ -2415,22 +2456,10 @@ function setFunctionPanelVisibility(panel, visible) {
 
 function showFunctionPanel(panel) {
   const showPromos = panel === 'promos';
-  const showMaterial = panel === 'material';
   setFunctionPanelVisibility(promoCatalogView, showPromos);
-  setFunctionPanelVisibility(functionMaterialSection, showMaterial);
-  functionPanelToggles.hidden = showPromos;
   practiceMapCard.hidden = showPromos;
-  if (showMaterial && !functionMaterialDialog.open) functionMaterialDialog.showModal();
-  else if (!showMaterial && functionMaterialDialog.open) functionMaterialDialog.close();
-  promoCatalogOpen.setAttribute('aria-expanded', String(showPromos));
-  functionMaterialOpen.setAttribute('aria-expanded', String(showMaterial));
-}
-
-function toggleFunctionPanel(panel) {
-  const activeButton = panel === 'promos' ? promoCatalogOpen : functionMaterialOpen;
-  const isOpening = activeButton.getAttribute('aria-expanded') !== 'true';
-  showFunctionPanel(isOpening ? panel : null);
-  if (isOpening && panel === 'promos') loadPromoCatalog();
+  practiceMapStatus.hidden = showPromos;
+  if (promoCatalogOpen) promoCatalogOpen.setAttribute('aria-expanded', String(showPromos));
 }
 
 function openPromoCatalog() {
@@ -2450,57 +2479,10 @@ function openPromoCatalog() {
 
 showFunctionPanel(null);
 
-promoCatalogOpen.addEventListener('click', () => {
-  if (currentPage !== 'function') openPromoCatalog();
-  else toggleFunctionPanel('promos');
-});
-functionMaterialOpen.addEventListener('click', () => toggleFunctionPanel('material'));
-document.getElementById('functionMaterialClose').addEventListener('click', () => {
-  showFunctionPanel(null);
-});
 document.getElementById('practiceCatalogClose').addEventListener('click', () => {
   showFunctionPanel(null);
-  promoCatalogOpen.focus();
+  document.getElementById('practiceMapScroll').focus();
 });
-functionMaterialDialog.addEventListener('close', () => {
-  if (functionMaterialOpen.getAttribute('aria-expanded') === 'true') showFunctionPanel(null);
-});
-
-const initialParams = new URLSearchParams(window.location.search);
-if (initialParams.get('material') === '1') {
-  showFunctionPanel('material');
-  if (initialParams.get('exhausted') === '1') {
-    const notice = document.getElementById('practiceCooldownNotice');
-    let cooldownNoticeInterval;
-    const updateCooldownNotice = () => {
-      const state = practiceLives.getState();
-      if (state.lives === maxPracticeLives) {
-        notice.textContent = 'Tus 5 vidas se han restaurado. Ya puedes volver a practicar.';
-        notice.hidden = false;
-        return false;
-      }
-
-      const remaining = Math.max(0, state.cooldownUntil - Date.now());
-      const hours = Math.floor(remaining / 3600000);
-      const minutes = Math.floor((remaining % 3600000) / 60000);
-      const seconds = Math.floor((remaining % 60000) / 1000);
-      notice.textContent = `Espera tus vidas, sigue aprendiendo... Próxima vida en ${hours} h ${minutes} min ${seconds} s (${state.lives}/${maxPracticeLives}).`;
-      notice.hidden = false;
-      return true;
-    };
-    if (updateCooldownNotice()) {
-      cooldownNoticeInterval = window.setInterval(() => {
-        if (!updateCooldownNotice()) window.clearInterval(cooldownNoticeInterval);
-      }, 1000);
-    }
-  }
-  window.setTimeout(() => {
-    document.getElementById('functionKeysHeading').focus();
-    functionMaterialDialog.scrollTo({ top: 0, behavior: 'smooth' });
-  }, 100);
-} else if (initialParams.get('promos') === '1') {
-  openPromoCatalog();
-}
 
 document.getElementById('menuToggle').addEventListener('click', () => {
   const menu = document.getElementById('sectionMenu');
@@ -2943,11 +2925,48 @@ document.getElementById('searchInput').addEventListener('input', () => {
 });
 
 renderCards([]);
-const requestedView = new URLSearchParams(window.location.search).get('view') || window.location.hash.slice(1);
-const initialView = ['home', 'laws', 'function'].includes(requestedView) ? requestedView : 'function';
+const initialParams = new URLSearchParams(window.location.search);
+const requestedView = initialParams.get('view') || window.location.hash.slice(1);
+const initialView = initialParams.get('material') === '1'
+  ? 'guides'
+  : ['home', 'laws', 'function', 'guides'].includes(requestedView) ? requestedView : 'function';
 currentPage = initialView;
 showView(initialView);
 updateSearchPlaceholder();
+if (initialParams.get('material') === '1') {
+  if (initialParams.get('exhausted') === '1') {
+    const notice = document.getElementById('practiceCooldownNotice');
+    let cooldownNoticeInterval;
+    const updateCooldownNotice = () => {
+      const state = practiceLives.getState();
+      if (state.lives === maxPracticeLives) {
+        notice.textContent = 'Tus 5 vidas se han restaurado. Ya puedes volver a practicar.';
+        notice.hidden = false;
+        return false;
+      }
+
+      const remaining = Math.max(0, state.cooldownUntil - Date.now());
+      const hours = Math.floor(remaining / 3600000);
+      const minutes = Math.floor((remaining % 3600000) / 60000);
+      const seconds = Math.floor((remaining % 60000) / 1000);
+      notice.textContent = `Espera tus vidas, sigue aprendiendo... Próxima vida en ${hours} h ${minutes} min ${seconds} s (${state.lives}/${maxPracticeLives}).`;
+      notice.hidden = false;
+      return true;
+    };
+    if (updateCooldownNotice()) {
+      cooldownNoticeInterval = window.setInterval(() => {
+        if (!updateCooldownNotice()) window.clearInterval(cooldownNoticeInterval);
+      }, 1000);
+    }
+  }
+  window.setTimeout(() => {
+    document.getElementById('functionKeysHeading').focus();
+    document.getElementById('guidesView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+} else if (initialParams.get('promos') === '1') {
+  openPromoCatalog();
+}
+
 const initialSearch = new URLSearchParams(window.location.search).get('search');
 if (initialSearch) {
   document.getElementById('searchInput').value = initialSearch;
