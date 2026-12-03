@@ -11,6 +11,7 @@ const BRANCH = 'main';
 const GITHUB_API = 'https://api.github.com';
 const ADMIN_DIR = __dirname;
 const MAX_BODY_BYTES = 1024 * 1024;
+const NEWS_INDEX_PATH = 'file/news/new_index.json';
 const PROMOTION_INDEX_PATH = 'file/news/promo_index.json';
 const catalogs = {
   news: { label: 'Noticias', directory: 'file/news', prefix: 'new' },
@@ -381,6 +382,34 @@ function promotionIndexEntry(ids, nextId, activities) {
   };
 }
 
+function newsIndexEntry(ids) {
+  return {
+    path: NEWS_INDEX_PATH,
+    mode: '100644',
+    type: 'blob',
+    content: `${JSON.stringify({
+      ids: [...ids].sort((first, second) => first - second)
+    }, null, 2)}\n`
+  };
+}
+
+async function saveNewsResource(body, parsed, files, existing, number, parentSha) {
+  const ids = new Set(files.map(file => file.number));
+  ids.add(number);
+  const commit = await createBranchCommit([
+    {
+      path: body.path,
+      mode: '100644',
+      type: 'blob',
+      content: `${JSON.stringify(parsed, null, 2)}\n`
+    },
+    newsIndexEntry(ids)
+  ], typeof body.message === 'string' && body.message.trim()
+    ? body.message.trim()
+    : 'Editar noticia desde el editor local', parentSha);
+  return { path: body.path, sha: existing?.sha, commit: commit.html_url };
+}
+
 async function savePromotionResource(body, parsed, files, existing, number, promotionIndex, parentSha) {
   const ids = new Set(files.map(file => file.number));
   ids.add(number);
@@ -423,7 +452,7 @@ async function saveResource(body) {
   }
   validateResource(body.type, parsed, number);
 
-  const commitBase = body.type === 'promotions'
+  const commitBase = body.type === 'promotions' || body.type === 'news'
     ? await githubRequest(`/repos/${OWNER}/${REPO}/git/ref/heads/${encodeURIComponent(BRANCH)}`).then(reference => reference.object.sha)
     : BRANCH;
   const files = await listFiles(body.type, commitBase);
@@ -442,6 +471,9 @@ async function saveResource(body) {
 
   if (body.type === 'promotions') {
     return savePromotionResource(body, parsed, files, existing, number, promotionIndex, commitBase);
+  }
+  if (body.type === 'news') {
+    return saveNewsResource(body, parsed, files, existing, number, commitBase);
   }
 
   const payload = {
@@ -511,6 +543,25 @@ async function deletePromotionCategory(body) {
 async function deleteLastResource(body) {
   const catalog = getCatalog(body.type);
   const number = getResourceNumber(body.path, catalog);
+  if (body.type === 'news') {
+    const commitBase = await githubRequest(
+      `/repos/${OWNER}/${REPO}/git/ref/heads/${encodeURIComponent(BRANCH)}`
+    ).then(reference => reference.object.sha);
+    const files = await listFiles(body.type, commitBase);
+    const last = files.at(-1);
+    if (!last || last.path !== body.path) {
+      throw new HttpError(400, 'Solo se permite eliminar el último archivo para no romper la numeración de la colección.');
+    }
+    if (typeof body.sha !== 'string' || body.sha !== last.sha) {
+      throw new HttpError(409, 'El archivo cambió en GitHub. Recarga el contenido antes de eliminarlo.');
+    }
+    const ids = files.filter(file => file.number !== number).map(file => file.number);
+    const commit = await createBranchCommit([
+      { path: body.path, mode: '100644', type: 'blob', sha: null },
+      newsIndexEntry(ids)
+    ], `Eliminar noticia ${number} desde el editor local`, commitBase);
+    return { path: body.path, commit: commit.html_url };
+  }
   if (body.type === 'promotions') {
     const commitBase = await githubRequest(
       `/repos/${OWNER}/${REPO}/git/ref/heads/${encodeURIComponent(BRANCH)}`

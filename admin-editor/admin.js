@@ -599,7 +599,8 @@ async function save() {
       })
     });
     await loadResources(result.saved.path);
-    setStatus(`Publicado ${result.saved.path}. cloud Pages actualizará el sitio en unos momentos.${result.saved.commit ? ` Commit: ${result.saved.commit}` : ''}`, 'success');
+    const indexMessage = elements.collection.value === 'news' ? ' El índice de noticias también se actualizó.' : '';
+    setStatus(`Publicado ${result.saved.path}.${indexMessage} cloud Pages actualizará el sitio en unos momentos.${result.saved.commit ? ` Commit: ${result.saved.commit}` : ''}`, 'success');
   } catch (error) {
     setStatus(error.message, 'error');
   } finally {
@@ -624,7 +625,8 @@ async function removeLast() {
       })
     });
     await loadResources();
-    setStatus(`Se eliminó ${result.deleted.path}.`, 'success');
+    const indexMessage = elements.collection.value === 'news' ? ' El índice de noticias también se actualizó.' : '';
+    setStatus(`Se eliminó ${result.deleted.path}.${indexMessage}`, 'success');
   } catch (error) {
     setStatus(error.message, 'error');
   } finally {
