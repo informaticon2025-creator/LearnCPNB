@@ -7,10 +7,10 @@ document.body.classList.toggle(
 let promoFeedbackTimeout;
 let promoFeedbackElement;
 const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
-const practiceLivesStorageKey = 'learncpnb-practice-lives';
+const practiceLives = window.LearnCPNBPracticeLives;
+const practiceLivesStorageKey = practiceLives.storageKey;
 const practiceRouteSessionKey = 'learncpnb-practice-route-v2';
-const maxPracticeLives = 5;
-const practiceCooldownMs = 24 * 60 * 60 * 1000;
+const maxPracticeLives = practiceLives.maxLives;
 let practiceAudioContext;
 
 function playPracticeSound(type) {
@@ -61,33 +61,8 @@ function playPracticeSound(type) {
   }
 }
 
-function savePracticeLifeState(state) {
-  localStorage.setItem(practiceLivesStorageKey, JSON.stringify(state));
-}
-
 function getPracticeLifeState() {
-  const saved = localStorage.getItem(practiceLivesStorageKey);
-  if (!saved) return { lives: maxPracticeLives, cooldownUntil: null };
-
-  const state = JSON.parse(saved);
-  if (
-    !state ||
-    !Number.isInteger(state.lives) ||
-    state.lives < 0 ||
-    state.lives > maxPracticeLives ||
-    (state.lives === 0 && state.cooldownUntil === null) ||
-    (state.lives > 0 && state.cooldownUntil !== null) ||
-    (state.cooldownUntil !== null &&
-      (!Number.isSafeInteger(state.cooldownUntil) || state.cooldownUntil < 0))
-  ) {
-    throw new Error('El registro de vidas de práctica no es válido.');
-  }
-  if (state.cooldownUntil !== null && state.cooldownUntil <= Date.now()) {
-    const restoredState = { lives: maxPracticeLives, cooldownUntil: null };
-    savePracticeLifeState(restoredState);
-    return restoredState;
-  }
-  return state;
+  return practiceLives.getState();
 }
 
 function updateLifeMeter(state) {
@@ -99,23 +74,27 @@ function updateLifeMeter(state) {
 }
 
 function losePracticeLife() {
-  const state = getPracticeLifeState();
-  if (state.cooldownUntil !== null) return state;
-  state.lives = Math.max(0, state.lives - 1);
-  if (state.lives === 0) state.cooldownUntil = Date.now() + practiceCooldownMs;
-  savePracticeLifeState(state);
+  const state = practiceLives.loseLife();
   updateLifeMeter(state);
   return state;
 }
 
 function getLifeLossMessage(state) {
   if (state.lives === 0) {
-    return 'Perdiste tus 5 vidas. Ponte a investigar en Material de función policial. Podrás volver a jugar en 24 horas.';
+    return 'Espera tus vidas, sigue aprendiendo...';
   }
   return `Te queda${state.lives === 1 ? '' : 'n'} ${state.lives} ${state.lives === 1 ? 'vida' : 'vidas'}.`;
 }
 
 function redirectToFunctionMaterial(cooldownUntil) {
+  if (isEmbeddedPractice()) {
+    window.parent.postMessage({
+      type: 'learncpnb-practice-exhausted',
+      cooldownUntil
+    }, window.location.origin);
+    return;
+  }
+
   const url = new URL('index.html', document.baseURI);
   url.searchParams.set('view', 'function');
   url.searchParams.set('material', '1');
@@ -1024,7 +1003,7 @@ function renderKeyPracticePage(entries) {
 
 async function loadPromo() {
   const lifeState = getPracticeLifeState();
-  if (lifeState.cooldownUntil !== null) {
+  if (lifeState.lives === 0) {
     redirectToFunctionMaterial(lifeState.cooldownUntil);
     return;
   }

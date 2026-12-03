@@ -1,6 +1,7 @@
 let data = [];
 let radioData = [];
 let phoneticAlphabet = [];
+let functionHeadingHideTimeout = null;
 
 function getPinnedItems() {
   return JSON.parse(localStorage.getItem('pinnedItems') || '[]');
@@ -213,8 +214,9 @@ let lawsLoadPromise = null;
 let functionResourcesLoadPromise = null;
 const keyPracticeLaunch = document.getElementById('keyPracticeLaunch');
 const normalizeText = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const practiceLivesStorageKey = 'learncpnb-practice-lives';
-const maxPracticeLives = 5;
+const practiceLives = window.LearnCPNBPracticeLives;
+const practiceLivesStorageKey = practiceLives.storageKey;
+const maxPracticeLives = practiceLives.maxLives;
 let practiceLivesRefreshTimeout;
 let practiceRoutePromotions = [];
 const prefetchedPracticeIds = new Set();
@@ -288,8 +290,27 @@ window.addEventListener('message', event => {
     event.origin !== window.location.origin ||
     event.source !== practiceActivityFrame.contentWindow ||
     !event.data ||
-    !['learncpnb-practice-completed', 'learncpnb-practice-finished'].includes(event.data.type)
+    ![
+      'learncpnb-practice-completed',
+      'learncpnb-practice-finished',
+      'learncpnb-practice-exhausted'
+    ].includes(event.data.type)
   ) return;
+
+  if (event.data.type === 'learncpnb-practice-exhausted') {
+    if (!Number.isSafeInteger(event.data.cooldownUntil) || event.data.cooldownUntil < 0) {
+      console.error('La fecha de recuperación de vidas recibida no es válida.');
+      return;
+    }
+
+    const url = new URL('index.html', document.baseURI);
+    url.searchParams.set('view', 'function');
+    url.searchParams.set('material', '1');
+    url.searchParams.set('exhausted', '1');
+    url.searchParams.set('until', String(event.data.cooldownUntil));
+    window.location.replace(url.href);
+    return;
+  }
 
   if (promoCatalogLoaded) renderPromoCatalog(promoItems);
   if (event.data.type === 'learncpnb-practice-finished') practiceActivityDialog.close();
@@ -300,28 +321,7 @@ function updatePracticeLivesIndicator() {
   const count = document.getElementById('practiceLivesCount');
   if (!indicator || !count) return;
 
-  const saved = localStorage.getItem(practiceLivesStorageKey);
-  let state = { lives: maxPracticeLives, cooldownUntil: null };
-  if (saved) {
-    state = JSON.parse(saved);
-    if (
-      !state ||
-      !Number.isInteger(state.lives) ||
-      state.lives < 0 ||
-      state.lives > maxPracticeLives ||
-      (state.lives === 0 && state.cooldownUntil === null) ||
-      (state.lives > 0 && state.cooldownUntil !== null) ||
-      (state.cooldownUntil !== null &&
-        (!Number.isSafeInteger(state.cooldownUntil) || state.cooldownUntil < 0))
-    ) {
-      throw new Error('El registro de vidas de práctica no es válido.');
-    }
-  }
-
-  if (state.cooldownUntil !== null && state.cooldownUntil <= Date.now()) {
-    state = { lives: maxPracticeLives, cooldownUntil: null };
-    localStorage.setItem(practiceLivesStorageKey, JSON.stringify(state));
-  }
+  const state = practiceLives.getState();
 
   count.textContent = `${state.lives}/${maxPracticeLives}`;
   indicator.setAttribute('aria-label', `Vidas: ${state.lives} de ${maxPracticeLives}`);
@@ -357,11 +357,20 @@ function createFunctionResourceIcon(kind) {
 
 function showView(view) {
   const activePage = view === 'keys' || view === 'search' ? currentPage : view;
+  const functionHeading = document.querySelector('#functionView > .view-heading');
+  window.clearTimeout(functionHeadingHideTimeout);
+  functionHeading.classList.remove('function-view-heading--collapsed');
   document.body.classList.toggle('function-view-active', view === 'function');
   document.getElementById('homeView').hidden = view !== 'home';
   document.getElementById('lawsView').hidden = view !== 'laws';
   document.getElementById('functionView').hidden = view !== 'function';
   document.getElementById('resultsPanel').hidden = view !== 'keys' && view !== 'search';
+
+  if (view === 'function') {
+    functionHeadingHideTimeout = window.setTimeout(() => {
+      functionHeading.classList.add('function-view-heading--collapsed');
+    }, 5000);
+  }
 
   document.querySelectorAll('.bottom-nav-button').forEach(button => {
     if (button.dataset.page === activePage) {
@@ -633,6 +642,7 @@ function renderPromoCatalog(promotions) {
     : 0;
   document.getElementById('practiceProgressTrack').setAttribute('aria-valuenow', String(progressPercent));
   document.getElementById('practiceProgressFill').style.width = `${progressPercent}%`;
+  document.getElementById('practiceProgressPercent').textContent = `${progressPercent}%`;
 
   orderedPromotions.forEach(item => {
     const promoId = item.promoId;
@@ -855,7 +865,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   const rowHeights = sectionEntries.map(([, sectionPractices]) =>
     Math.max(150, Math.ceil(sectionPractices.length / 2) * 50 + 70)
   );
-  const height = top + rowHeights.reduce((total, rowHeight) => total + rowHeight, 0) + 32;
+  const height = top + rowHeights.reduce((total, rowHeight) => total + rowHeight, 0) + 82;
   const shieldPositions = [260, 400, 260, 400, 260, 400, 260, 400];
   const svg = document.createElementNS(namespace, 'svg');
   svg.classList.add('practice-map-diagram');
@@ -867,7 +877,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   svgTitle.textContent = 'Recorrido de prácticas por secciones';
   const svgDescription = document.createElementNS(namespace, 'desc');
   svgDescription.id = 'practiceMapSvgDescription';
-  svgDescription.textContent = 'Cada escudo representa una sección y cada punto una actividad. Los puntos verdes son actividades completadas.';
+  svgDescription.textContent = 'Cada escudo representa una sección y cada punto una actividad. Al final se muestra la próxima ronda premium.';
   svg.append(svgTitle, svgDescription);
 
   let nextY = top;
@@ -888,7 +898,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   roadCenterPath.classList.add('practice-map-road-center');
   let pathData = `M ${points[0].x} ${points[0].y}`;
   points.forEach((point, index) => {
-    const nextPoint = points[index + 1] || { x: width / 2, y: point.y + point.rowHeight };
+    const nextPoint = points[index + 1] || { x: width / 2, y: point.y + point.rowHeight + 34 };
     const controlY = point.rowHeight / 2;
     pathData += ` C ${point.x} ${point.y + controlY}, ${nextPoint.x} ${nextPoint.y - controlY}, ${nextPoint.x} ${nextPoint.y}`;
   });
@@ -903,7 +913,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
     practiceCount += sectionPractices.length;
     completedCount += sectionPractices.filter(practice => practice.completed).length;
 
-    const nextPoint = points[index + 1] || { x: width / 2, y: point.y + point.rowHeight };
+    const nextPoint = points[index + 1] || { x: width / 2, y: point.y + point.rowHeight + 34 };
     const controlY = point.rowHeight / 2;
     const completedInSection = sectionPractices.filter(practice => practice.completed).length;
     const sectionActivity = sectionPractices.find(practice =>
@@ -1063,6 +1073,33 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
       svg.appendChild(marker);
     });
   });
+
+  const lastPoint = points[points.length - 1];
+  const nextRound = document.createElementNS(namespace, 'g');
+  nextRound.classList.add('practice-map-next-round');
+  nextRound.setAttribute('role', 'img');
+  nextRound.setAttribute('aria-label', 'Desbloquea la próxima ronda premium.');
+  nextRound.setAttribute(
+    'transform',
+    `translate(${width / 2} ${lastPoint.y + lastPoint.rowHeight + 34})`
+  );
+  const nextRoundBackground = document.createElementNS(namespace, 'rect');
+  nextRoundBackground.setAttribute('x', '-130');
+  nextRoundBackground.setAttribute('y', '-21');
+  nextRoundBackground.setAttribute('width', '260');
+  nextRoundBackground.setAttribute('height', '42');
+  nextRoundBackground.setAttribute('rx', '21');
+  const nextRoundTitle = document.createElementNS(namespace, 'text');
+  nextRoundTitle.classList.add('practice-map-next-round-title');
+  nextRoundTitle.setAttribute('y', '-3');
+  nextRoundTitle.textContent = 'Desbloquea la próxima ronda';
+  const nextRoundLabel = document.createElementNS(namespace, 'text');
+  nextRoundLabel.classList.add('practice-map-next-round-label');
+  nextRoundLabel.setAttribute('y', '12');
+  nextRoundLabel.textContent = 'PREMIUM · PRÓXIMAMENTE';
+  nextRound.append(nextRoundBackground, nextRoundTitle, nextRoundLabel);
+  svg.appendChild(nextRound);
+
   route.appendChild(svg);
 
   status.textContent = practiceCount
@@ -1602,6 +1639,7 @@ function getDocumentSections(data) {
 }
 
 async function openFunctionResource(resource, initialSectionIndex = 0) {
+  showFunctionPanel(null);
   document.getElementById('functionDialogTitle').textContent = resource.titulo;
   document.getElementById('functionDialogSubtitle').textContent = resource.subtitulo || '';
   document.getElementById('functionDialogDescription').textContent = resource.descripcion || '';
@@ -2313,6 +2351,7 @@ function filterData() {
 }
 
 function setFilter(cat) {
+  showFunctionPanel(null);
   currentPage = 'function';
   currentFilter = cat;
   showingAlphabet = false;
@@ -2357,6 +2396,7 @@ function renderAlphabet(query = '') {
 }
 
 function showAlphabet() {
+  showFunctionPanel(null);
   currentPage = 'function';
   currentFilter = null;
   showingAlphabet = true;
@@ -2486,25 +2526,28 @@ if (initialParams.get('material') === '1') {
   showFunctionPanel('material');
   if (initialParams.get('exhausted') === '1') {
     const notice = document.getElementById('practiceCooldownNotice');
-    const cooldownUntil = Number(initialParams.get('until'));
-    if (!Number.isSafeInteger(cooldownUntil) || cooldownUntil < 0) {
-      console.error('La fecha de recuperación de vidas no es válida.');
-      notice.textContent = 'Ponte a investigar en Material de función policial.';
-      notice.hidden = false;
-    } else {
-      const updateCooldownNotice = () => {
-        const remaining = Math.max(0, cooldownUntil - Date.now());
-        const hours = Math.floor(remaining / 3600000);
-        const minutes = Math.floor((remaining % 3600000) / 60000);
-        const seconds = Math.floor((remaining % 60000) / 1000);
-        notice.textContent = remaining
-          ? `Ponte a investigar en Material de función policial. Podrás volver a jugar en ${hours} h ${minutes} min ${seconds} s.`
-          : 'Tus 5 vidas se han restaurado. Ya puedes volver a practicar.';
+    let cooldownNoticeInterval;
+    const updateCooldownNotice = () => {
+      const state = practiceLives.getState();
+      if (state.lives === maxPracticeLives) {
+        notice.textContent = 'Tus 5 vidas se han restaurado. Ya puedes volver a practicar.';
         notice.hidden = false;
-      };
-      updateCooldownNotice();
-      window.setInterval(updateCooldownNotice, 1000);
+        return false;
+      }
+
+      const remaining = Math.max(0, state.cooldownUntil - Date.now());
+      const hours = Math.floor(remaining / 3600000);
+      const minutes = Math.floor((remaining % 3600000) / 60000);
+      const seconds = Math.floor((remaining % 60000) / 1000);
+      notice.textContent = `Espera tus vidas, sigue aprendiendo... Próxima vida en ${hours} h ${minutes} min ${seconds} s (${state.lives}/${maxPracticeLives}).`;
+      notice.hidden = false;
+      return true;
     };
+    if (updateCooldownNotice()) {
+      cooldownNoticeInterval = window.setInterval(() => {
+        if (!updateCooldownNotice()) window.clearInterval(cooldownNoticeInterval);
+      }, 1000);
+    }
   }
   window.setTimeout(() => {
     document.getElementById('functionKeysHeading').focus();
