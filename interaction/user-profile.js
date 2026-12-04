@@ -4,6 +4,37 @@
   const form = document.getElementById('userProfileForm');
   const hasProfileUi = Boolean(openButton && profileView && form);
 
+  function renderHeaderAvatar(dataUrl) {
+    if (!openButton) return;
+    let image = openButton.querySelector('.user-profile-header-avatar');
+    if (!dataUrl) {
+      if (image) image.remove();
+      openButton.classList.remove('has-profile-avatar');
+      return;
+    }
+    if (!image) {
+      image = document.createElement('img');
+      image.className = 'user-profile-header-avatar';
+      image.alt = '';
+      image.setAttribute('aria-hidden', 'true');
+      image.draggable = false;
+      openButton.appendChild(image);
+    }
+    image.src = dataUrl;
+    openButton.classList.add('has-profile-avatar');
+  }
+
+  function updateHeaderAvatarFromProfile() {
+    if (!openButton) return;
+    try {
+      const profile = readProfile();
+      renderHeaderAvatar(profile ? profile.avatarDataUrl : '');
+    } catch (error) {
+      console.error('No se pudo cargar la foto del perfil en el encabezado.', error);
+      renderHeaderAvatar('');
+    }
+  }
+
   const elements = {
     firstName: document.getElementById('userProfileFirstName'),
     lastName: document.getElementById('userProfileLastName'),
@@ -46,6 +77,9 @@
   };
   const profileStorageKey = 'learncpnb-user-profile-v1';
   const backupStorageKey = 'learncpnb-profile-backup-json-v1';
+  const sessionUnlockedStorageKey = 'learncpnb-session-unlocked-v1';
+  const sessionLastActivityStorageKey = 'learncpnb-session-last-activity-v1';
+  const passwordRecoveryStorageKey = 'learncpnb-password-recovery-request-v1';
   const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
   const fontSizeStorageKey = 'learncpnb-font-size';
   const invertColorsStorageKey = 'learncpnb-invert-colors';
@@ -53,6 +87,19 @@
   const directoryObjectStoreName = 'handles';
   const passwordAlgorithm = 'PBKDF2-SHA-256';
   const passwordIterations = 310000;
+  const sessionIdleTimeout = 3 * 60 * 1000;
+  const passwordRecoveryCodes = new Set([
+    'dxuHlCG4EP',
+    'dxMjammgyw',
+    'dxE8haWjKB',
+    'dx0XH780ID',
+    'dxDjpDmcmL',
+    'dxtKYsd448',
+    'dxIFIct0me',
+    'dxyJiPAusX',
+    'dxccq6IAWn',
+    'dxfNNUg6VG'
+  ]);
   const rankDefinitions = [
     { id: 'aspirante', name: 'Aspirante', requirement: 0 },
     { id: 'oficial', name: 'Oficial', requirement: 45 },
@@ -69,6 +116,33 @@
   let backupDirectoryHandle = null;
   let backupDirectoryPersistenceError = null;
   let syncNotice = '';
+  let sessionLockDialog = null;
+  let sessionLockEmailInput = null;
+  let sessionLockPasswordInput = null;
+  let sessionLockDescription = null;
+  let sessionLockHeading = null;
+  let sessionLockStatus = null;
+  let sessionLockLoginForm = null;
+  let sessionRecoveryForm = null;
+  let sessionRecoveryNote = null;
+  let sessionRecoveryEmailLabel = null;
+  let sessionRecoveryEmailInput = null;
+  let sessionRecoveryCodeLabel = null;
+  let sessionRecoveryCodeInput = null;
+  let sessionRecoveryPasswordLabel = null;
+  let sessionRecoveryPasswordInput = null;
+  let sessionRecoveryPasswordConfirmLabel = null;
+  let sessionRecoveryPasswordConfirmInput = null;
+  let sessionRecoveryStatus = null;
+  let sessionRecoverySubmit = null;
+  let sessionRecoveryStage = 'request';
+  let sessionRecoveryRequest = null;
+  let sessionIdleTimer = null;
+  let sessionLastActivityAt = 0;
+  let sessionLastStoredActivityAt = 0;
+  let sessionLastPointerMoveAt = 0;
+  let sessionActivityTrackingInstalled = false;
+  let sessionLocked = false;
 
   function setStatus(message, kind = '') {
     if (!elements.status) return;
@@ -145,11 +219,15 @@
     return btoa(String.fromCharCode(...bytes));
   }
 
-  async function createPasswordCredential(password) {
+  function decodeBase64(value) {
+    const binary = atob(value);
+    return Uint8Array.from(binary, character => character.charCodeAt(0));
+  }
+
+  async function derivePasswordHash(password, salt) {
     if (!window.crypto || !window.crypto.subtle) {
-      throw new Error('Este navegador no permite crear una contraseña local segura. Usa HTTPS o un navegador actualizado.');
+      throw new Error('Este navegador no permite verificar la contraseña de forma segura.');
     }
-    const salt = window.crypto.getRandomValues(new Uint8Array(16));
     const keyMaterial = await window.crypto.subtle.importKey(
       'raw',
       new TextEncoder().encode(password),
@@ -162,12 +240,597 @@
       keyMaterial,
       256
     );
+    return new Uint8Array(derivedBits);
+  }
+
+  async function createPasswordCredential(password) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error('Este navegador no permite crear una contraseña local segura. Usa HTTPS o un navegador actualizado.');
+    }
+    const salt = window.crypto.getRandomValues(new Uint8Array(16));
+    const hash = await derivePasswordHash(password, salt);
     return {
       algorithm: passwordAlgorithm,
       iterations: passwordIterations,
       salt: encodeBase64(salt),
-      hash: encodeBase64(new Uint8Array(derivedBits))
+      hash: encodeBase64(hash)
     };
+  }
+
+  async function verifyPassword(password, profile) {
+    const actualHash = await derivePasswordHash(password, decodeBase64(profile.credential.salt));
+    const expectedHash = decodeBase64(profile.credential.hash);
+    if (actualHash.length !== expectedHash.length) return false;
+    let difference = 0;
+    for (let index = 0; index < actualHash.length; index += 1) {
+      difference |= actualHash[index] ^ expectedHash[index];
+    }
+    return difference === 0;
+  }
+
+  function createSessionLockDialog() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'session-lock-dialog';
+    dialog.setAttribute('aria-labelledby', 'sessionLockTitle');
+
+    const card = document.createElement('section');
+    card.className = 'session-lock-card loading-content';
+    const brand = document.createElement('div');
+    brand.className = 'session-lock-brand';
+    const emblem = document.createElement('div');
+    emblem.className = 'loading-emblem';
+    const emblemImage = document.createElement('img');
+    emblemImage.src = new URL('assets/cpnb-emblem.png', document.baseURI).href;
+    emblemImage.alt = 'Emblema de la Policía Nacional Bolivariana';
+    emblem.appendChild(emblemImage);
+    const kicker = document.createElement('p');
+    kicker.className = 'loading-kicker';
+    kicker.textContent = 'APRENDE FUNCIONARIO';
+    const brandTitle = document.createElement('p');
+    brandTitle.className = 'loading-title';
+    brandTitle.textContent = 'LearnPNB';
+    brand.append(emblem, kicker, brandTitle);
+
+    sessionLockHeading = document.createElement('h1');
+    sessionLockHeading.className = 'session-lock-heading';
+    sessionLockHeading.id = 'sessionLockTitle';
+    sessionLockHeading.textContent = 'Iniciar sesión';
+    sessionLockDescription = document.createElement('p');
+    sessionLockDescription.className = 'session-lock-copy loading-message';
+    sessionLockDescription.textContent = 'Por seguridad, la sesión se bloquea después de 3 minutos sin actividad. Ingresa tu correo y contraseña para continuar.';
+
+    sessionLockLoginForm = document.createElement('form');
+    sessionLockLoginForm.className = 'session-lock-form';
+    const emailLabel = document.createElement('label');
+    emailLabel.className = 'session-lock-label';
+    emailLabel.htmlFor = 'sessionLockEmail';
+    emailLabel.textContent = 'Correo electrónico';
+    sessionLockEmailInput = document.createElement('input');
+    sessionLockEmailInput.id = 'sessionLockEmail';
+    sessionLockEmailInput.className = 'session-lock-input';
+    sessionLockEmailInput.type = 'email';
+    sessionLockEmailInput.name = 'email';
+    sessionLockEmailInput.autocomplete = 'email';
+    sessionLockEmailInput.maxLength = 254;
+    sessionLockEmailInput.required = true;
+    const passwordLabel = document.createElement('label');
+    passwordLabel.className = 'session-lock-label';
+    passwordLabel.htmlFor = 'sessionLockPassword';
+    passwordLabel.textContent = 'Contraseña';
+    sessionLockPasswordInput = document.createElement('input');
+    sessionLockPasswordInput.id = 'sessionLockPassword';
+    sessionLockPasswordInput.className = 'session-lock-input';
+    sessionLockPasswordInput.type = 'password';
+    sessionLockPasswordInput.name = 'password';
+    sessionLockPasswordInput.autocomplete = 'current-password';
+    sessionLockPasswordInput.required = true;
+    sessionLockPasswordInput.maxLength = 128;
+    sessionLockStatus = document.createElement('p');
+    sessionLockStatus.className = 'session-lock-status';
+    sessionLockStatus.setAttribute('role', 'alert');
+    sessionLockStatus.setAttribute('aria-live', 'assertive');
+    const loginSubmit = document.createElement('button');
+    loginSubmit.className = 'session-lock-submit';
+    loginSubmit.type = 'submit';
+    loginSubmit.textContent = 'Iniciar sesión';
+    const forgotPasswordButton = document.createElement('button');
+    forgotPasswordButton.className = 'session-lock-link';
+    forgotPasswordButton.type = 'button';
+    forgotPasswordButton.textContent = 'Olvidé mi contraseña';
+
+    sessionLockLoginForm.append(
+      emailLabel,
+      sessionLockEmailInput,
+      passwordLabel,
+      sessionLockPasswordInput,
+      forgotPasswordButton,
+      sessionLockStatus,
+      loginSubmit
+    );
+    sessionLockLoginForm.addEventListener('submit', event => {
+      void handleSessionUnlock(event, loginSubmit);
+    });
+
+    sessionRecoveryForm = document.createElement('form');
+    sessionRecoveryForm.className = 'session-lock-form';
+    sessionRecoveryForm.hidden = true;
+    sessionRecoveryNote = document.createElement('p');
+    sessionRecoveryNote.className = 'session-lock-recovery-note';
+    sessionRecoveryNote.textContent = 'La solicitud se enviará al administrador. Cuando recibas el código por correo, ingrésalo aquí.';
+    sessionRecoveryEmailLabel = document.createElement('label');
+    sessionRecoveryEmailLabel.className = 'session-lock-label';
+    sessionRecoveryEmailLabel.htmlFor = 'sessionRecoveryEmail';
+    sessionRecoveryEmailLabel.textContent = 'Correo usado al registrarte';
+    sessionRecoveryEmailInput = document.createElement('input');
+    sessionRecoveryEmailInput.id = 'sessionRecoveryEmail';
+    sessionRecoveryEmailInput.className = 'session-lock-input';
+    sessionRecoveryEmailInput.type = 'email';
+    sessionRecoveryEmailInput.name = 'email';
+    sessionRecoveryEmailInput.autocomplete = 'email';
+    sessionRecoveryEmailInput.maxLength = 254;
+    sessionRecoveryEmailInput.required = true;
+    sessionRecoveryCodeLabel = document.createElement('label');
+    sessionRecoveryCodeLabel.className = 'session-lock-label';
+    sessionRecoveryCodeLabel.htmlFor = 'sessionRecoveryCode';
+    sessionRecoveryCodeLabel.textContent = 'Código recibido por correo';
+    sessionRecoveryCodeLabel.hidden = false;
+    sessionRecoveryCodeInput = document.createElement('input');
+    sessionRecoveryCodeInput.id = 'sessionRecoveryCode';
+    sessionRecoveryCodeInput.className = 'session-lock-input';
+    sessionRecoveryCodeInput.type = 'text';
+    sessionRecoveryCodeInput.name = 'recoveryCode';
+    sessionRecoveryCodeInput.autocomplete = 'one-time-code';
+    sessionRecoveryCodeInput.maxLength = 10;
+    sessionRecoveryCodeInput.spellcheck = false;
+    sessionRecoveryCodeInput.autocapitalize = 'off';
+    sessionRecoveryCodeInput.required = false;
+    sessionRecoveryCodeInput.hidden = false;
+    sessionRecoveryPasswordLabel = document.createElement('label');
+    sessionRecoveryPasswordLabel.className = 'session-lock-label';
+    sessionRecoveryPasswordLabel.htmlFor = 'sessionRecoveryPassword';
+    sessionRecoveryPasswordLabel.textContent = 'Nueva contraseña';
+    sessionRecoveryPasswordLabel.hidden = true;
+    sessionRecoveryPasswordInput = document.createElement('input');
+    sessionRecoveryPasswordInput.id = 'sessionRecoveryPassword';
+    sessionRecoveryPasswordInput.className = 'session-lock-input';
+    sessionRecoveryPasswordInput.type = 'password';
+    sessionRecoveryPasswordInput.name = 'newPassword';
+    sessionRecoveryPasswordInput.autocomplete = 'new-password';
+    sessionRecoveryPasswordInput.minLength = 8;
+    sessionRecoveryPasswordInput.maxLength = 128;
+    sessionRecoveryPasswordInput.required = false;
+    sessionRecoveryPasswordInput.hidden = true;
+    sessionRecoveryPasswordConfirmLabel = document.createElement('label');
+    sessionRecoveryPasswordConfirmLabel.className = 'session-lock-label';
+    sessionRecoveryPasswordConfirmLabel.htmlFor = 'sessionRecoveryPasswordConfirm';
+    sessionRecoveryPasswordConfirmLabel.textContent = 'Confirma la nueva contraseña';
+    sessionRecoveryPasswordConfirmLabel.hidden = true;
+    sessionRecoveryPasswordConfirmInput = document.createElement('input');
+    sessionRecoveryPasswordConfirmInput.id = 'sessionRecoveryPasswordConfirm';
+    sessionRecoveryPasswordConfirmInput.className = 'session-lock-input';
+    sessionRecoveryPasswordConfirmInput.type = 'password';
+    sessionRecoveryPasswordConfirmInput.name = 'newPasswordConfirm';
+    sessionRecoveryPasswordConfirmInput.autocomplete = 'new-password';
+    sessionRecoveryPasswordConfirmInput.minLength = 8;
+    sessionRecoveryPasswordConfirmInput.maxLength = 128;
+    sessionRecoveryPasswordConfirmInput.required = false;
+    sessionRecoveryPasswordConfirmInput.hidden = true;
+    sessionRecoveryStatus = document.createElement('p');
+    sessionRecoveryStatus.className = 'session-lock-status';
+    sessionRecoveryStatus.setAttribute('role', 'status');
+    sessionRecoveryStatus.setAttribute('aria-live', 'polite');
+    sessionRecoverySubmit = document.createElement('button');
+    sessionRecoverySubmit.className = 'session-lock-submit';
+    sessionRecoverySubmit.type = 'submit';
+    sessionRecoverySubmit.textContent = 'Enviar solicitud';
+    const backToLoginButton = document.createElement('button');
+    backToLoginButton.className = 'session-lock-link';
+    backToLoginButton.type = 'button';
+    backToLoginButton.textContent = 'Volver a iniciar sesión';
+    sessionRecoveryForm.append(
+      sessionRecoveryNote,
+      sessionRecoveryEmailLabel,
+      sessionRecoveryEmailInput,
+      sessionRecoveryCodeLabel,
+      sessionRecoveryCodeInput,
+      sessionRecoveryPasswordLabel,
+      sessionRecoveryPasswordInput,
+      sessionRecoveryPasswordConfirmLabel,
+      sessionRecoveryPasswordConfirmInput,
+      sessionRecoveryStatus,
+      sessionRecoverySubmit,
+      backToLoginButton
+    );
+    sessionRecoveryForm.addEventListener('submit', event => {
+      void handlePasswordRecovery(event, sessionRecoverySubmit);
+    });
+
+    forgotPasswordButton.addEventListener('click', () => {
+      sessionRecoveryEmailInput.value = sessionLockEmailInput.value.trim();
+      sessionLockStatus.textContent = '';
+      sessionRecoveryStatus.textContent = '';
+      sessionLockLoginForm.hidden = true;
+      sessionRecoveryForm.hidden = false;
+      sessionLockHeading.textContent = 'Recuperar acceso';
+      sessionLockDescription.textContent = 'Escribe exactamente el correo que registraste para solicitar ayuda.';
+      try {
+        preparePasswordRecovery();
+      } catch (error) {
+        sessionRecoveryStatus.textContent = `No se pudo continuar con la recuperación: ${error.message}`;
+      }
+      sessionRecoveryEmailInput.focus();
+    });
+    backToLoginButton.addEventListener('click', () => {
+      sessionLockStatus.textContent = '';
+      sessionLockStatus.classList.remove('is-success');
+      sessionRecoveryStatus.textContent = '';
+      sessionRecoveryForm.hidden = true;
+      sessionLockLoginForm.hidden = false;
+      sessionLockHeading.textContent = 'Iniciar sesión';
+      sessionLockDescription.textContent = 'Por seguridad, la sesión se bloquea después de 3 minutos sin actividad. Ingresa tu correo y contraseña para continuar.';
+      sessionLockEmailInput.focus();
+    });
+
+    dialog.addEventListener('cancel', event => event.preventDefault());
+    card.append(brand, sessionLockHeading, sessionLockDescription, sessionLockLoginForm, sessionRecoveryForm);
+    dialog.appendChild(card);
+    document.body.appendChild(dialog);
+    return dialog;
+  }
+
+  async function handleSessionUnlock(event, submit) {
+    event.preventDefault();
+    if (!sessionLocked) return;
+    const email = sessionLockEmailInput.value.trim().toLowerCase();
+    const password = sessionLockPasswordInput.value;
+    sessionLockPasswordInput.value = '';
+    submit.disabled = true;
+    sessionLockStatus.classList.remove('is-success');
+    sessionLockStatus.textContent = 'Verificando contraseña...';
+    let focusEmail = false;
+    try {
+      const profile = readProfile();
+      if (!profile || email !== profile.email) {
+        focusEmail = true;
+        sessionLockStatus.textContent = 'El correo no coincide con el que usaste al registrarte.';
+        return;
+      }
+      if (await verifyPassword(password, profile)) {
+        sessionRecoveryRequest = null;
+        try {
+          localStorage.removeItem(passwordRecoveryStorageKey);
+        } catch (error) {
+          console.error('No se pudo limpiar el estado de recuperación.', error);
+        }
+        startAuthenticatedSession();
+        return;
+      }
+      sessionLockStatus.textContent = 'La contraseña no es correcta. Inténtalo otra vez.';
+    } catch (error) {
+      console.error(error);
+      sessionLockStatus.textContent = `No se pudo verificar la contraseña: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+      if (sessionLocked) {
+        (focusEmail ? sessionLockEmailInput : sessionLockPasswordInput).focus();
+      }
+    }
+  }
+
+  async function handlePasswordRecovery(event, submit) {
+    event.preventDefault();
+    submit.disabled = true;
+    sessionRecoveryStatus.classList.remove('is-success');
+    try {
+      if (sessionRecoveryStage === 'request') {
+        const email = sessionRecoveryEmailInput.value.trim().toLowerCase();
+        sessionRecoveryStatus.textContent = 'Validando el correo...';
+        const profile = readProfile();
+        if (!profile || email !== profile.email) {
+          sessionRecoveryStatus.textContent = 'El correo no coincide con el que usaste al registrarte. Solicitud rechazada.';
+          sessionRecoveryEmailInput.focus();
+          return;
+        }
+        if (!window.LearnCPNBEmailJS || typeof window.LearnCPNBEmailJS.send !== 'function') {
+          throw new Error('El servicio de correo no está disponible.');
+        }
+        sessionRecoveryStatus.textContent = 'Enviando solicitud al administrador...';
+        await window.LearnCPNBEmailJS.send({
+          article_title: 'Solicitud de recuperación de acceso a LearnPNB',
+          article_url: new URL('index.html', document.baseURI).href,
+          comment_name: `${profile.firstName} ${profile.lastName}`,
+          comment_text: `El usuario solicita ayuda para recuperar el acceso. Correo registrado: ${profile.email}. Fecha: ${new Date().toLocaleString('es-VE')}. No se incluyó ninguna contraseña.`
+        });
+        sessionRecoveryRequest = { email, requestedAt: Date.now() };
+        localStorage.setItem(passwordRecoveryStorageKey, JSON.stringify(sessionRecoveryRequest));
+        sessionRecoveryEmailInput.value = email;
+        setPasswordRecoveryStage('code');
+        sessionRecoveryNote.textContent = 'Solicitud enviada. Ingresa aquí el código que recibas del administrador; al validarlo podrás cambiar la contraseña de inmediato.';
+        sessionRecoveryStatus.classList.add('is-success');
+        sessionRecoveryStatus.textContent = 'Solicitud enviada al administrador.';
+        return;
+      }
+
+      if (sessionRecoveryStage === 'code') {
+        if (!sessionRecoveryRequest) {
+          preparePasswordRecovery();
+          return;
+        }
+        if (!passwordRecoveryCodes.has(sessionRecoveryCodeInput.value.trim())) {
+          sessionRecoveryStatus.textContent = 'El código no es válido. Revisa el que recibiste por correo.';
+          sessionRecoveryCodeInput.value = '';
+          sessionRecoveryCodeInput.focus();
+          return;
+        }
+        setPasswordRecoveryStage('password');
+        sessionRecoveryStatus.classList.add('is-success');
+        sessionRecoveryStatus.textContent = 'Código aceptado. Elige una contraseña nueva.';
+        sessionRecoveryPasswordInput.focus();
+        return;
+      }
+
+      await updatePasswordAfterRecovery();
+    } catch (error) {
+      console.error('No se pudo enviar la solicitud de recuperación.', error);
+      sessionRecoveryStatus.textContent = `No se pudo completar la recuperación: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  function readPasswordRecoveryRequest() {
+    const saved = localStorage.getItem(passwordRecoveryStorageKey);
+    if (!saved) return null;
+    let request;
+    try {
+      request = JSON.parse(saved);
+    } catch (error) {
+      throw new Error('La solicitud guardada está dañada.', { cause: error });
+    }
+    if (
+      !request ||
+      typeof request.email !== 'string' ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(request.email) ||
+      !Number.isFinite(request.requestedAt)
+    ) {
+      throw new Error('La solicitud guardada no tiene un formato válido.');
+    }
+    return { email: request.email.toLowerCase(), requestedAt: request.requestedAt };
+  }
+
+  function preparePasswordRecovery() {
+    const request = readPasswordRecoveryRequest();
+    let email = sessionRecoveryEmailInput.value.trim().toLowerCase();
+    if (!email && request) {
+      const profile = readProfile();
+      if (profile && profile.email === request.email) {
+        email = request.email;
+        sessionRecoveryEmailInput.value = email;
+      }
+    }
+    if (request && request.email === email) {
+      sessionRecoveryRequest = request;
+      setPasswordRecoveryStage('code');
+      sessionRecoveryNote.textContent = 'Tu solicitud ya fue enviada. Ingresa el código que recibiste del administrador para cambiar la contraseña de inmediato.';
+      sessionRecoveryStatus.textContent = '';
+      return;
+    }
+    sessionRecoveryRequest = null;
+    sessionRecoveryCodeInput.value = '';
+    sessionRecoveryPasswordInput.value = '';
+    sessionRecoveryPasswordConfirmInput.value = '';
+    setPasswordRecoveryStage('request');
+    sessionRecoveryNote.textContent = 'La solicitud se enviará al administrador. Cuando recibas el código por correo, ingrésalo en este campo.';
+    sessionRecoveryStatus.textContent = '';
+  }
+
+  function setPasswordRecoveryStage(stage) {
+    sessionRecoveryStage = stage;
+    const requesting = stage === 'request';
+    const enteringCode = stage === 'code';
+    const enteringPassword = stage === 'password';
+    sessionRecoveryEmailLabel.hidden = !requesting;
+    sessionRecoveryEmailInput.hidden = !requesting;
+    sessionRecoveryCodeLabel.hidden = !(requesting || enteringCode);
+    sessionRecoveryCodeInput.hidden = !(requesting || enteringCode);
+    sessionRecoveryCodeInput.required = enteringCode;
+    if (enteringCode) {
+      sessionRecoveryCodeInput.setAttribute('minlength', '10');
+      sessionRecoveryCodeInput.setAttribute('pattern', 'dx[A-Za-z0-9]{8}');
+    } else {
+      sessionRecoveryCodeInput.removeAttribute('minlength');
+      sessionRecoveryCodeInput.removeAttribute('pattern');
+    }
+    sessionRecoveryPasswordLabel.hidden = !enteringPassword;
+    sessionRecoveryPasswordInput.hidden = !enteringPassword;
+    sessionRecoveryPasswordInput.required = enteringPassword;
+    sessionRecoveryPasswordConfirmLabel.hidden = !enteringPassword;
+    sessionRecoveryPasswordConfirmInput.hidden = !enteringPassword;
+    sessionRecoveryPasswordConfirmInput.required = enteringPassword;
+    sessionRecoverySubmit.textContent = requesting
+      ? 'Enviar solicitud'
+      : enteringCode
+        ? 'Validar código'
+        : 'Cambiar contraseña';
+  }
+
+  async function updatePasswordAfterRecovery() {
+    const password = sessionRecoveryPasswordInput.value;
+    const confirmation = sessionRecoveryPasswordConfirmInput.value;
+    if (password.length < 8 || password.length > 128) {
+      sessionRecoveryStatus.textContent = 'La contraseña debe tener entre 8 y 128 caracteres.';
+      sessionRecoveryPasswordInput.focus();
+      return;
+    }
+    if (password !== confirmation) {
+      sessionRecoveryStatus.textContent = 'Las contraseñas no coinciden.';
+      sessionRecoveryPasswordConfirmInput.focus();
+      return;
+    }
+
+    sessionRecoverySubmit.disabled = true;
+    sessionRecoveryStatus.textContent = 'Guardando la nueva contraseña...';
+    const profile = readProfile();
+    if (!profile || profile.email !== sessionRecoveryRequest.email) {
+      throw new Error('El correo del perfil ya no coincide con la solicitud.');
+    }
+    const updatedProfile = validateProfile({
+      ...profile,
+      credential: await createPasswordCredential(password)
+    });
+    const backup = collectBackupData(updatedProfile);
+    localStorage.setItem(profileStorageKey, JSON.stringify(updatedProfile));
+    let backupWarning = '';
+    try {
+      localStorage.setItem(backupStorageKey, JSON.stringify(backup));
+      await syncBackup(false, backup);
+    } catch (error) {
+      console.error('La contraseña se cambió, pero no se pudo actualizar el respaldo.', error);
+      backupWarning = ' No se pudo actualizar la copia de seguridad; abre el perfil para sincronizarla.';
+    }
+    try {
+      localStorage.removeItem(passwordRecoveryStorageKey);
+    } catch (error) {
+      console.error('No se pudo limpiar el estado de recuperación.', error);
+    }
+    sessionRecoveryRequest = null;
+    sessionRecoveryForm.hidden = true;
+    sessionLockLoginForm.hidden = false;
+    sessionLockHeading.textContent = 'Iniciar sesión';
+    sessionLockDescription.textContent = 'Tu contraseña fue actualizada. Ingresa con tu nueva contraseña.';
+    sessionLockEmailInput.value = updatedProfile.email;
+    sessionLockPasswordInput.value = '';
+    sessionLockStatus.textContent = `Contraseña actualizada correctamente. Ya puedes iniciar sesión.${backupWarning}`;
+    sessionLockStatus.classList.add('is-success');
+    sessionRecoveryStatus.textContent = '';
+    sessionRecoveryCodeInput.value = '';
+    sessionRecoveryPasswordInput.value = '';
+    sessionRecoveryPasswordConfirmInput.value = '';
+    sessionRecoveryNote.textContent = 'La solicitud se enviará al administrador. Cuando recibas el código por correo, ingrésalo en este campo.';
+    sessionLockPasswordInput.focus();
+  }
+
+  function showSessionLock(message = '') {
+    if (!sessionLockDialog) sessionLockDialog = createSessionLockDialog();
+    sessionLockLoginForm.hidden = false;
+    sessionRecoveryForm.hidden = true;
+    sessionLockDescription.textContent = 'Por seguridad, la sesión se bloquea después de 3 minutos sin actividad. Ingresa tu correo y contraseña para continuar.';
+    sessionLockEmailInput.value = '';
+    sessionLockPasswordInput.value = '';
+    sessionLockStatus.textContent = message;
+    sessionLockStatus.classList.remove('is-success');
+    sessionRecoveryStatus.textContent = '';
+    sessionRecoveryRequest = null;
+    sessionRecoveryStage = 'request';
+    if (!sessionLockDialog.open) sessionLockDialog.showModal();
+    sessionLockEmailInput.focus();
+  }
+
+  function lockSession() {
+    if (sessionIdleTimer !== null) {
+      window.clearTimeout(sessionIdleTimer);
+      sessionIdleTimer = null;
+    }
+    sessionLocked = true;
+    sessionStorage.removeItem(sessionUnlockedStorageKey);
+    sessionStorage.removeItem(sessionLastActivityStorageKey);
+    showSessionLock();
+  }
+
+  function scheduleSessionLock() {
+    if (sessionIdleTimer !== null) window.clearTimeout(sessionIdleTimer);
+    if (sessionLocked) return;
+    const remaining = sessionIdleTimeout - (Date.now() - sessionLastActivityAt);
+    if (remaining <= 0) {
+      lockSession();
+      return;
+    }
+    sessionIdleTimer = window.setTimeout(lockSession, remaining);
+  }
+
+  function recordSessionActivity(event) {
+    if (sessionLocked) return;
+    const now = Date.now();
+    if (event.type === 'pointermove') {
+      if (now - sessionLastPointerMoveAt < 1000) return;
+      sessionLastPointerMoveAt = now;
+    }
+    sessionLastActivityAt = now;
+    if (
+      ['click', 'keydown', 'pointerdown', 'touchstart'].includes(event.type) ||
+      now - sessionLastStoredActivityAt >= 10000
+    ) {
+      sessionStorage.setItem(sessionLastActivityStorageKey, String(now));
+      sessionLastStoredActivityAt = now;
+    }
+    scheduleSessionLock();
+  }
+
+  function installSessionActivityTracking() {
+    if (sessionActivityTrackingInstalled) return;
+    sessionActivityTrackingInstalled = true;
+    ['click', 'keydown', 'input', 'change', 'pointerdown', 'pointermove', 'touchstart', 'wheel'].forEach(eventName => {
+      document.addEventListener(eventName, recordSessionActivity, { passive: true });
+    });
+    document.addEventListener('scroll', recordSessionActivity, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || sessionLocked) return;
+      if (Date.now() - sessionLastActivityAt >= sessionIdleTimeout) {
+        lockSession();
+      } else {
+        scheduleSessionLock();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (!sessionLocked && sessionLastActivityAt) {
+        sessionStorage.setItem(sessionLastActivityStorageKey, String(sessionLastActivityAt));
+      }
+    });
+    window.addEventListener('pageshow', () => {
+      if (!sessionLocked && Date.now() - sessionLastActivityAt >= sessionIdleTimeout) {
+        lockSession();
+      }
+    });
+  }
+
+  function startAuthenticatedSession() {
+    const now = Date.now();
+    sessionLocked = false;
+    sessionLastActivityAt = now;
+    sessionLastStoredActivityAt = now;
+    sessionStorage.setItem(sessionUnlockedStorageKey, 'true');
+    sessionStorage.setItem(sessionLastActivityStorageKey, String(now));
+    installSessionActivityTracking();
+    if (sessionLockStatus) sessionLockStatus.textContent = '';
+    if (sessionLockDialog?.open) sessionLockDialog.close();
+    scheduleSessionLock();
+  }
+
+  function initializeSessionLock() {
+    let profile = null;
+    try {
+      profile = readProfile();
+    } catch (error) {
+      console.error(error);
+      if (localStorage.getItem(profileStorageKey)) {
+        installSessionActivityTracking();
+        sessionLocked = true;
+        showSessionLock('No se pudo leer el perfil guardado. La contraseña no puede verificarse hasta corregir el perfil.');
+      }
+      return;
+    }
+    if (!profile) return;
+    installSessionActivityTracking();
+    const isUnlocked = sessionStorage.getItem(sessionUnlockedStorageKey) === 'true';
+    const lastActivityAt = Number(sessionStorage.getItem(sessionLastActivityStorageKey));
+    const elapsed = Date.now() - lastActivityAt;
+    if (!isUnlocked || !Number.isFinite(lastActivityAt) || elapsed < 0 || elapsed >= sessionIdleTimeout) {
+      lockSession();
+      return;
+    }
+    sessionLastActivityAt = lastActivityAt;
+    sessionLastStoredActivityAt = lastActivityAt;
+    scheduleSessionLock();
   }
 
   function showAvatar(dataUrl) {
@@ -175,11 +838,13 @@
       elements.avatar.src = dataUrl;
       elements.avatar.hidden = false;
       elements.avatarPlaceholder.hidden = true;
+      renderHeaderAvatar(dataUrl);
       return;
     }
     elements.avatar.removeAttribute('src');
     elements.avatar.hidden = true;
     elements.avatarPlaceholder.hidden = false;
+    renderHeaderAvatar('');
   }
 
   function getFontSize() {
@@ -453,6 +1118,7 @@
       applyPreferences(preferences.invertColors, preferences.fontSize);
       localStorage.setItem(backupStorageKey, JSON.stringify(backup));
       accountSaved = true;
+      startAuthenticatedSession();
       elements.password.value = '';
       elements.passwordConfirm.value = '';
       populateForm();
@@ -772,6 +1438,7 @@
     if (profileView && !profileView.hidden) updateProgress();
   });
   window.addEventListener('storage', event => {
+    if (event.key === profileStorageKey) updateHeaderAvatarFromProfile();
     if (
       event.key === profileStorageKey ||
       event.key === completedPromosStorageKey ||
@@ -784,6 +1451,8 @@
     }
   });
   void syncStoredBackupFromLocalData();
+  updateHeaderAvatarFromProfile();
+  initializeSessionLock();
 
   if (!hasProfileUi) return;
 
@@ -824,6 +1493,7 @@
     elements.password.value = '';
     elements.passwordConfirm.value = '';
     elements.imageInput.value = '';
+    updateHeaderAvatarFromProfile();
     navigateProfile('close');
   };
   document.getElementById('closeUserProfileButton').addEventListener('click', closeProfileButton);

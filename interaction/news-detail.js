@@ -12,9 +12,6 @@ const commentsForm = document.getElementById('newsCommentsForm');
 const commentNameInput = document.getElementById('newsCommentName');
 const commentTextInput = document.getElementById('newsCommentText');
 const commentSubmit = document.getElementById('newsCommentSubmit');
-const emailServiceId = 'service_ymcp91a';
-const emailTemplateId = 'template_2gmw4jb';
-const emailPublicKey = 'hwNG-ShfplD0kHJwf';
 const newsId = Number(new URLSearchParams(window.location.search).get('id'));
 let currentNewsItem = null;
 
@@ -94,29 +91,15 @@ function renderComments() {
 }
 
 async function sendCommentEmail(comment, item) {
-  if (!emailTemplateId) {
-    throw new Error('Falta configurar el Template ID de EmailJS.');
+  if (!window.LearnCPNBEmailJS) {
+    throw new Error('El servicio de correo no está disponible.');
   }
-
-  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      service_id: emailServiceId,
-      template_id: emailTemplateId,
-      user_id: emailPublicKey,
-      template_params: {
-        article_title: item.titulo,
-        article_url: `https://informaticon2025-creator.github.io/LearnCPNB/page/news.html?id=${newsId}`,
-        comment_name: comment.name || 'Anónimo',
-        comment_text: comment.text
-      }
-    })
+  await window.LearnCPNBEmailJS.send({
+    article_title: item.titulo,
+    article_url: `https://informaticon2025-creator.github.io/LearnCPNB/page/news.html?id=${newsId}`,
+    comment_name: comment.name || 'Anónimo',
+    comment_text: comment.text
   });
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || `EmailJS respondió con el estado ${response.status}.`);
-  }
 }
 
 async function retryCommentEmail(commentId, item, button = null) {
@@ -135,12 +118,8 @@ async function retryCommentEmail(commentId, item, button = null) {
     commentsStatus.textContent = 'EmailJS aceptó el envío. Revisa tu bandeja de entrada y Spam.';
     renderComments();
   } catch (error) {
-    if (emailTemplateId) {
-      console.error('No se pudo enviar el comentario por correo.', error);
-    }
-    commentsStatus.textContent = emailTemplateId
-      ? 'El comentario sigue guardado en este navegador, pero no se pudo enviar por correo. Revisa EmailJS e inténtalo de nuevo.'
-      : 'El comentario quedó guardado en este navegador. Para enviarlo por correo, falta configurar el Template ID de EmailJS.';
+    console.error('No se pudo enviar el comentario por correo.', error);
+    commentsStatus.textContent = 'El comentario sigue guardado en este navegador, pero no se pudo enviar por correo. Revisa EmailJS e inténtalo de nuevo.';
     try {
       renderComments();
     } catch (renderError) {
