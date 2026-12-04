@@ -307,7 +307,7 @@
     sessionLockHeading.textContent = 'Iniciar sesión';
     sessionLockDescription = document.createElement('p');
     sessionLockDescription.className = 'session-lock-copy loading-message';
-    sessionLockDescription.textContent = 'Por seguridad, la sesión se bloquea después de 3 minutos sin actividad. Ingresa tu correo y contraseña para continuar.';
+    sessionLockDescription.textContent = 'Bloqueado, ingresa lo requerido.';
 
     sessionLockLoginForm = document.createElement('form');
     sessionLockLoginForm.className = 'session-lock-form';
@@ -477,7 +477,7 @@
       sessionRecoveryForm.hidden = true;
       sessionLockLoginForm.hidden = false;
       sessionLockHeading.textContent = 'Iniciar sesión';
-      sessionLockDescription.textContent = 'Por seguridad, la sesión se bloquea después de 3 minutos sin actividad. Ingresa tu correo y contraseña para continuar.';
+      sessionLockDescription.textContent = 'Bloqueado, ingresa lo requerido. Ingresa tu correo y contraseña para continuar.';
       sessionLockEmailInput.focus();
     });
 
@@ -740,7 +740,7 @@
     if (!sessionLockDialog) sessionLockDialog = createSessionLockDialog();
     sessionLockLoginForm.hidden = false;
     sessionRecoveryForm.hidden = true;
-    sessionLockDescription.textContent = 'Por seguridad, la sesión se bloquea después de 3 minutos sin actividad. Ingresa tu correo y contraseña para continuar.';
+    sessionLockDescription.textContent = 'Bloqueado, ingresa lo requerido. Ingresa tu correo y contraseña para continuar.';
     sessionLockEmailInput.value = '';
     sessionLockPasswordInput.value = '';
     sessionLockStatus.textContent = message;
