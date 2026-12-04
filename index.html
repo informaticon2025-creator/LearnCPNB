@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=134">
+  <link rel="stylesheet" href="style/css.css?v=148">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -97,15 +97,18 @@
           <input type="search" id="searchInput" placeholder="Evento" aria-label="Buscar en Inicio">
         </div>
       </div>
+      <button class="user-profile-open icon-button" id="openUserProfileButton" type="button" aria-label="Abrir perfil de usuario" title="Mi perfil">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
+        </svg>
+      </button>
       <button class="menu-toggle icon-button" id="menuToggle" type="button" aria-label="Abrir menú de herramientas" aria-expanded="false" aria-controls="sectionMenu">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M4 6h16M4 12h16M4 18h16"></path>
         </svg>
       </button>
       <nav class="section-menu" id="sectionMenu" aria-label="Menú de la aplicación">
-        <div class="menu-brand">
-          <img src="icon.png" alt="LearnCPNB">
-        </div>
         <div class="menu-section-label">Herramientas</div>
         <button type="button" class="menu-support-link" id="openSettingsButton">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -120,7 +123,7 @@
           </svg>
           <span>Guardados</span>
         </button>
-        <button type="button" id="termsButton">
+        <button type="button" class="menu-support-link" id="termsButton">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M7 3h10l3 3v15H4V3h3Zm0 0v5h10V3M8 13h8M8 17h8"></path>
           </svg>
@@ -231,11 +234,11 @@
               <path d="M12 2 20 6v5c0 5-3.5 8-8 11-4.5-2-8-6-8-11V6l8-4Z"></path>
             </svg>
             <span id="practiceLivesCount">5/5</span>
-            <svg class="practice-lives-dots" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <circle cx="5" cy="12" r="1.5"></circle>
-              <circle cx="12" cy="12" r="1.5"></circle>
-              <circle cx="19" cy="12" r="1.5"></circle>
+            <span class="practice-points-divider" aria-hidden="true"></span>
+            <svg class="practice-points-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 1 14.5 8.5 20 4 16 10 23 12 16 14 20 20 14.5 15.5 12 23 9.5 15.5 4 20 8 14 1 12 8 10 4 4 9.5 8.5Z"></path>
             </svg>
+            <span class="practice-points-count" id="practicePointsCount">0</span>
           </div>
           <div class="learning-progress-track" id="practiceProgressTrack" role="progressbar"
             aria-label="Actividades completadas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -292,6 +295,125 @@
       </table>
       <div class="no-results" id="noResults">No se encontraron coincidencias.</div>
     </section>
+
+    <section class="user-profile-view" id="userProfileView" aria-labelledby="userProfileTitle" hidden>
+      <form class="user-profile-content" id="userProfileForm">
+        <div class="user-profile-cover" aria-hidden="true"></div>
+        <header class="user-profile-header">
+          <div class="user-profile-avatar-stack">
+            <button class="user-profile-avatar" id="userProfileAvatarButton" type="button" aria-label="Cambiar foto de perfil" aria-controls="userProfileImageInput">
+              <svg id="userProfileAvatarPlaceholder" class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="8" r="4"></circle>
+                <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
+              </svg>
+              <img id="userProfileAvatar" alt="Foto de perfil" hidden>
+              <span class="user-profile-avatar-camera" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path d="M4 7h3l1.5-2h7L17 7h3v12H4z"></path>
+                  <circle cx="12" cy="13" r="3.5"></circle>
+                </svg>
+              </span>
+            </button>
+            <div class="user-profile-current-rank" id="userProfileCurrentRank" hidden>
+              <span class="user-profile-rank-insignia user-profile-current-rank-insignia" id="userProfileCurrentRankInsignia"></span>
+              <div>
+                <strong id="userProfileCurrentRankName"></strong>
+                <span id="userProfileCurrentRankLevel"></span>
+              </div>
+            </div>
+          </div>
+          <input id="userProfileImageInput" type="file" accept="image/*" hidden>
+          <div class="user-profile-identity">
+            <p class="user-profile-eyebrow">PERFIL DE USUARIO</p>
+            <h2 id="userProfileTitle">Crear cuenta local</h2>
+            <p id="userProfileAccountType">Cuenta local en este dispositivo</p>
+          </div>
+          <button class="user-profile-close" id="closeUserProfileButton" type="button" aria-label="Volver a la aplicación">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M19 12H5m7 7-7-7 7-7"></path>
+            </svg>
+          </button>
+        </header>
+
+        <section class="user-profile-details" aria-labelledby="userProfileDetailsTitle">
+          <h3 id="userProfileDetailsTitle">Datos personales</h3>
+          <div class="user-profile-fields-grid" id="userProfilePersonalFields">
+            <label class="user-profile-field" for="userProfileFirstName">
+              Nombre
+              <input id="userProfileFirstName" name="firstName" type="text" maxlength="40" autocomplete="given-name" required>
+            </label>
+            <label class="user-profile-field" for="userProfileLastName">
+              Apellido
+              <input id="userProfileLastName" name="lastName" type="text" maxlength="40" autocomplete="family-name" required>
+            </label>
+            <label class="user-profile-field user-profile-field-wide" for="userProfileEmail">
+              Correo electrónico
+              <input id="userProfileEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+            </label>
+          </div>
+          <dl class="user-profile-readonly-details" id="userProfileReadonlyDetails" hidden>
+            <div><dt>Nombre</dt><dd id="userProfileReadonlyFirstName"></dd></div>
+            <div><dt>Apellido</dt><dd id="userProfileReadonlyLastName"></dd></div>
+            <div><dt>Correo electrónico</dt><dd id="userProfileReadonlyEmail"></dd></div>
+          </dl>
+          <div class="user-profile-registration-fields" id="userProfileRegistrationFields" hidden>
+            <div class="user-profile-registration-summary">
+              <span>Cuenta para</span>
+              <strong id="userProfileRegistrationSummary"></strong>
+            </div>
+            <h3>Crear contraseña</h3>
+            <div class="user-profile-password-fields">
+              <label class="user-profile-field" for="userProfilePassword">
+                Contraseña
+                <input id="userProfilePassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+              </label>
+              <label class="user-profile-field" for="userProfilePasswordConfirm">
+                Confirmar contraseña
+                <input id="userProfilePasswordConfirm" name="passwordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+              </label>
+            </div>
+            <p>La contraseña se guarda como verificador local, nunca en texto plano. Esta cuenta no sincroniza datos con un servidor.</p>
+          </div>
+        </section>
+
+        <section class="user-profile-progress" id="userProfileProgressSection" aria-labelledby="userProfileProgressTitle">
+          <h3 id="userProfileProgressTitle">Progreso y jerarquía</h3>
+          <div class="user-profile-progress-summary">
+            <div><span>Prácticas completadas</span><strong id="userProfileCompletedCount">0</strong></div>
+            <div><span>Puntos estrella</span><strong id="userProfilePointsCount">0</strong></div>
+          </div>
+          <p class="user-profile-rank-progress-copy" id="userProfileRankProgressText"></p>
+          <div class="user-profile-rank-progress" id="userProfileRankProgress" role="progressbar"
+            aria-label="Progreso para el siguiente rango" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="userProfileRankProgressFill"></span>
+          </div>
+        </section>
+
+        <section class="user-profile-preferences" id="userProfilePreferencesSection" aria-labelledby="userProfilePreferencesTitle">
+          <h3 id="userProfilePreferencesTitle">Tema y lectura</h3>
+          <label class="settings-toggle" for="userProfileInvertColors">
+            <span>Invertir colores</span>
+            <input id="userProfileInvertColors" type="checkbox">
+          </label>
+          <div class="settings-control">
+            <div class="settings-font-heading">
+              <label for="userProfileFontSize">Tamaño de texto</label>
+              <output id="userProfileFontSizeValue" for="userProfileFontSize">16 px</output>
+            </div>
+            <input id="userProfileFontSize" type="range" min="14" max="22" step="1" value="16">
+          </div>
+        </section>
+
+        <p class="user-profile-status" id="userProfileStatus" role="status" aria-live="polite"></p>
+
+        <div class="user-profile-actions">
+          <button class="user-profile-secondary-button" id="cancelUserProfileButton" type="button">Volver</button>
+          <button class="user-profile-secondary-button" id="userProfilePreviousStepButton" type="button" hidden>Datos personales</button>
+          <button class="user-profile-submit" id="userProfileNextStepButton" type="button" hidden>Continuar</button>
+          <button class="user-profile-submit" id="userProfileSubmitButton" type="submit">Crear cuenta</button>
+        </div>
+      </form>
+    </section>
   </main>
 
   <section class="ad-inline-placement" id="inlineAdPlacement" aria-label="Anuncio" hidden>
@@ -328,7 +450,7 @@
       </button>
     </nav>
     <footer class="site-footer">
-      <p>&copy; Desarrolladores de Sistemas Orientado de Nivel <strong>(DSON)</strong></p>
+      <p>&copy;  <strong>DSOX <img src="./assets/favicon.ico" width="14" height="14" alt="iconLOGO"></strong></p>
     </footer>
   </div>
 
@@ -563,7 +685,8 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/register-sw.js"></script>
   <script src="interaction/news-media.js?v=3"></script>
   <script src="interaction/practice-lives.js"></script>
-  <script src="interaction/inter.js?v=38"></script>
+  <script src="interaction/inter.js?v=45"></script>
+  <script src="interaction/user-profile.js?v=17"></script>
   <script>
 (function(orrx){
 var d = document,
@@ -576,6 +699,6 @@ s.referrerPolicy = 'no-referrer-when-downgrade';
 l.parentNode.insertBefore(s, l);
 })({})
 </script>
-  <script src="interaction/ad-popup.js?v=2"></script>
+  <script src="interaction/ad-popup.js?v=3"></script>
 </body>
 </html>

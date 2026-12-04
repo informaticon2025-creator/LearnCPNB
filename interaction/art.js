@@ -8,6 +8,7 @@ function getPinnedItems() {
 
 function savePinnedItems(items) {
   localStorage.setItem('pinnedItems', JSON.stringify(items));
+  window.dispatchEvent(new Event('learncpnb:user-data-updated'));
 }
 
 function togglePin(item) {

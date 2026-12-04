@@ -1,5 +1,6 @@
 (() => {
   const storageKey = 'learncpnb-practice-lives';
+  const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
   const stateVersion = 2;
   const maxLives = 5;
   const recoveryIntervalMs = 2 * 60 * 60 * 1000;
@@ -84,10 +85,50 @@
     return state;
   }
 
+  function getCompletedPracticeCount() {
+    const saved = localStorage.getItem(completedPromosStorageKey);
+    if (!saved) return 0;
+    const completedIds = JSON.parse(saved);
+    if (
+      !Array.isArray(completedIds) ||
+      completedIds.some(id => !Number.isSafeInteger(id) || id < 1 || id > 999)
+    ) {
+      throw new Error('El registro de prácticas completadas no es válido.');
+    }
+    return new Set(completedIds).size;
+  }
+
+  function updatePracticePoints() {
+    const count = document.getElementById('practicePointsCount');
+    if (!count) return;
+    try {
+      const points = getCompletedPracticeCount();
+      count.textContent = String(points);
+      const indicator = document.getElementById('practiceLivesIndicator');
+      const lives = document.getElementById('practiceLivesCount');
+      if (indicator && lives) {
+        indicator.setAttribute(
+          'aria-label',
+          `Vidas: ${lives.textContent.replace('/', ' de ')}. Puntos: ${points}`
+        );
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  window.addEventListener('learncpnb:user-data-updated', updatePracticePoints);
+  window.addEventListener('storage', event => {
+    if (event.key === completedPromosStorageKey) updatePracticePoints();
+  });
+
   window.LearnCPNBPracticeLives = Object.freeze({
     storageKey,
     maxLives,
     getState,
-    loseLife
+    loseLife,
+    getCompletedPracticeCount,
+    updatePracticePoints
   });
+  updatePracticePoints();
 })();

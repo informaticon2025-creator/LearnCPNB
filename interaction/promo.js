@@ -6,6 +6,7 @@ const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
 const practiceLives = window.LearnCPNBPracticeLives;
 const practiceLivesStorageKey = practiceLives.storageKey;
 const practiceRouteSessionKey = 'learncpnb-practice-route-v2';
+const officialPromotionNotificationKey = 'learncpnb-official-promotion-notified-v1';
 const maxPracticeLives = practiceLives.maxLives;
 let practiceAudioContext;
 
@@ -66,7 +67,7 @@ function updateLifeMeter(state) {
   const count = document.getElementById('practiceLivesCount');
   if (!indicator || !count) return;
   count.textContent = `${state.lives}/${maxPracticeLives}`;
-  indicator.setAttribute('aria-label', `Vidas: ${state.lives} de ${maxPracticeLives}`);
+  practiceLives.updatePracticePoints();
 }
 
 function losePracticeLife() {
@@ -169,15 +170,28 @@ async function getPracticeRouteIds() {
 
 function markPromoCompleted(promoId) {
   const completedIds = getCompletedPromoIds();
+  let promotion = null;
   if (!completedIds.includes(promoId)) {
+    const previousCount = new Set(completedIds).size;
     completedIds.push(promoId);
     localStorage.setItem(completedPromosStorageKey, JSON.stringify(completedIds));
+    const completedCount = new Set(completedIds).size;
+    if (
+      previousCount < 45 &&
+      completedCount >= 45 &&
+      localStorage.getItem(officialPromotionNotificationKey) !== 'true'
+    ) {
+      localStorage.setItem(officialPromotionNotificationKey, 'true');
+      promotion = 'official';
+    }
+    window.dispatchEvent(new Event('learncpnb:user-data-updated'));
   }
   const draftPrefix = `learncpnb-promo-progress-${promoId}-`;
   Object.keys(localStorage)
     .filter(key => key.startsWith(draftPrefix))
     .forEach(key => localStorage.removeItem(key));
   sessionStorage.removeItem(`learncpnb-practice-content-${promoId}`);
+  return promotion;
 }
 
 async function loadPromoActivity(promoId) {
@@ -227,9 +241,16 @@ function readPromoQuizDraft(promoId, blockIndex, questions) {
 }
 
 function savePromoQuizDraft(promoId, blockIndex, form) {
-  const answers = [...form.querySelectorAll('.promo-question')].map(fieldset =>
-    [...fieldset.querySelectorAll('input:checked')].map(input => Number(input.value))
-  );
+  const fieldsets = [...form.querySelectorAll('.promo-question')];
+  const answers = Array.from({ length: fieldsets.length }, () => []);
+  fieldsets.forEach(fieldset => {
+    const questionIndex = Number(fieldset.dataset.questionIndex);
+    if (!Number.isSafeInteger(questionIndex) || questionIndex < 0 || questionIndex >= answers.length) {
+      throw new Error('No se pudo guardar el avance del cuestionario.');
+    }
+    answers[questionIndex] = [...fieldset.querySelectorAll('input:checked')]
+      .map(input => Number(input.value));
+  });
   localStorage.setItem(promoQuizDraftKey(promoId, blockIndex), JSON.stringify(answers));
 }
 
@@ -485,7 +506,11 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
   const form = document.createElement('form');
   form.className = 'promo-quiz';
 
-  block.preguntas.forEach((question, questionIndex) => {
+  const fieldsetsByQuestionIndex = new Map();
+  const shuffledQuestions = shufflePromoItems(
+    block.preguntas.map((question, questionIndex) => ({ question, questionIndex }))
+  );
+  shuffledQuestions.forEach(({ question, questionIndex }) => {
     const correctOptions = Array.isArray(question?.opciones)
       ? question.opciones.filter(option => option && option.correcta === true).length
       : 0;
@@ -507,13 +532,18 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
 
     const fieldset = document.createElement('fieldset');
     fieldset.className = 'promo-question';
+    fieldset.dataset.questionIndex = String(questionIndex);
+    fieldsetsByQuestionIndex.set(questionIndex, fieldset);
     const legend = createPromoElement('legend', '', question.pregunta);
     fieldset.appendChild(legend);
     if (isMultipleSelection) {
       fieldset.appendChild(createPromoElement('p', 'promo-quiz-progress', 'Selecciona todas las respuestas correctas.'));
     }
 
-    question.opciones.forEach((option, optionIndex) => {
+    const shuffledOptions = shufflePromoItems(
+      question.opciones.map((option, optionIndex) => ({ option, optionIndex }))
+    );
+    shuffledOptions.forEach(({ option, optionIndex }) => {
       const label = createPromoElement('label', 'promo-option');
       const input = document.createElement('input');
       input.type = isMultipleSelection ? 'checkbox' : 'radio';
@@ -535,7 +565,7 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
   });
   const savedAnswers = readPromoQuizDraft(promoId, blockIndex, block.preguntas);
   savedAnswers.forEach((selectedOptions, questionIndex) => {
-    const fieldset = form.querySelectorAll('.promo-question')[questionIndex];
+    const fieldset = fieldsetsByQuestionIndex.get(questionIndex);
     selectedOptions.forEach(optionIndex => {
       fieldset.querySelector(`input[value="${optionIndex}"]`).checked = true;
     });
@@ -591,7 +621,7 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
     const incorrectFieldsets = [];
     const selectedAnswers = [];
     block.preguntas.forEach((question, questionIndex) => {
-      const fieldset = form.querySelectorAll('.promo-question')[questionIndex];
+      const fieldset = fieldsetsByQuestionIndex.get(questionIndex);
       const name = `promo-${blockIndex}-question-${questionIndex}`;
       const correctCount = question.opciones.filter(option => option.correcta).length;
       const selectedOptions = correctCount > 1
@@ -632,7 +662,11 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
     }
     selectedAnswers.forEach(({ label }) => label.classList.add('is-correct'));
     submit.disabled = true;
-    const activityCompleted = onComplete();
+    const completionResult = onComplete();
+    const activityCompleted = Boolean(completionResult);
+    const promotion = completionResult && typeof completionResult === 'object'
+      ? completionResult.promotion
+      : null;
     const sectionCompleted = activityCompleted && completionContext.isLastActivity;
     playPracticeSound(sectionCompleted ? 'section-victory' : 'victory');
     showQuizFeedback(true, () => {
@@ -653,8 +687,12 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
           });
         }
       }
-    }, sectionCompleted ? 'Has completado todas las actividades de esta sección.' : undefined,
-    sectionCompleted ? `¡Completaste ${completionContext.sectionName}!` : undefined);
+    }, promotion === 'official'
+      ? 'Completaste 45 prácticas y avanzaste al rango Oficial.'
+      : sectionCompleted ? 'Has completado todas las actividades de esta sección.' : undefined,
+    promotion === 'official'
+      ? '¡Felicitaciones! ¡Ya eres Oficial!'
+      : sectionCompleted ? `¡Completaste ${completionContext.sectionName}!` : undefined);
     status.textContent = `Resultado: ${block.preguntas.length} de ${block.preguntas.length} respuestas correctas.`;
   });
 
@@ -745,8 +783,7 @@ function renderPromo(promo, promoId) {
   const onQuizComplete = blockIndex => {
     completedQuizBlocks.add(blockIndex);
     if (completedQuizBlocks.size !== quizBlocks.length) return false;
-    markPromoCompleted(promoId);
-    return true;
+    return { promotion: markPromoCompleted(promoId) };
   };
   const sections = (promo.contenido || []).map((block, index) =>
     renderContentBlock(block, index, nextPromoId, onQuizComplete, completionContext, promoId)

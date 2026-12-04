@@ -9,6 +9,7 @@ function getPinnedItems() {
 
 function savePinnedItems(items) {
   localStorage.setItem('pinnedItems', JSON.stringify(items));
+  window.dispatchEvent(new Event('learncpnb:user-data-updated'));
 }
 
 const archivedPromosStorageKey = 'learncpnb-archived-promos';
@@ -277,7 +278,7 @@ function updatePracticeLivesIndicator() {
   const state = practiceLives.getState();
 
   count.textContent = `${state.lives}/${maxPracticeLives}`;
-  indicator.setAttribute('aria-label', `Vidas: ${state.lives} de ${maxPracticeLives}`);
+  practiceLives.updatePracticePoints();
   window.clearTimeout(practiceLivesRefreshTimeout);
   if (state.cooldownUntil !== null) {
     practiceLivesRefreshTimeout = window.setTimeout(
@@ -320,8 +321,9 @@ function updateBottomNavCurrentPage(activePage) {
 }
 
 function showView(view) {
-  const activePage = view === 'keys' || view === 'search' ? currentPage : view;
+  const activePage = view === 'keys' || view === 'search' || view === 'profile' ? currentPage : view;
   const functionHeading = document.querySelector('#functionView > .view-heading');
+  const welcomeDialog = document.getElementById('welcomeDialog');
   window.clearTimeout(functionHeadingHideTimeout);
   functionHeading.classList.remove('function-view-heading--collapsed');
   document.body.classList.toggle('function-view-active', view === 'function');
@@ -330,6 +332,9 @@ function showView(view) {
   document.getElementById('functionView').hidden = view !== 'function';
   document.getElementById('guidesView').hidden = view !== 'guides';
   document.getElementById('resultsPanel').hidden = view !== 'keys' && view !== 'search';
+  document.getElementById('userProfileView').hidden = view !== 'profile';
+  document.querySelector('.bottom-nav-dock').hidden = view === 'profile';
+  if (view === 'profile' && welcomeDialog && welcomeDialog.open) welcomeDialog.close();
 
   if (view === 'function') {
     functionHeadingHideTimeout = window.setTimeout(() => {
@@ -339,6 +344,17 @@ function showView(view) {
 
   updateBottomNavCurrentPage(activePage);
 }
+
+window.addEventListener('learncpnb:profile-navigation', event => {
+  if (event.detail === 'open') {
+    showView('profile');
+  } else if (event.detail === 'close') {
+    showView(currentPage);
+  } else {
+    return;
+  }
+  window.scrollTo(0, 0);
+});
 
 function openMainView(view) {
   currentPage = view;
@@ -366,6 +382,7 @@ let swipeStart = null;
 
 appMain.addEventListener('touchstart', event => {
   if (
+    !document.getElementById('userProfileView').hidden ||
     !window.matchMedia('(max-width: 768px)').matches ||
     event.touches.length !== 1 ||
     event.target.closest('a, button, input, textarea, select, [role="link"], [role="button"], [contenteditable="true"]')
@@ -831,13 +848,13 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
 
   route.replaceChildren();
   const namespace = 'http://www.w3.org/2000/svg';
-  const width = 500;
+  const width = 480;
   const top = 64;
-  const padding = 60;
+  const padding = 58;
   const viewportWidth = route.clientWidth || width;
   const columns = Math.max(6, Math.min(7, Math.floor(viewportWidth / 70)));
   const cellSize = (width - padding * 2) / (columns - 1);
-  const spacingFactors = [1.12, 0.88];
+  const spacingFactors = [1.08, 0.92];
   const horizontalWeights = Array.from(
     { length: columns - 1 },
     (_, index) => spacingFactors[index % spacingFactors.length]
@@ -1035,14 +1052,14 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
     const markerTooltip = document.createElementNS(namespace, 'g');
     markerTooltip.classList.add('practice-map-tooltip', 'practice-map-activity-tooltip');
     if (practice.completed) markerTooltip.classList.add('practice-map-tooltip--completed');
-    const titleLines = wrapTooltipText(practice.title, 29);
+    const titleLines = wrapTooltipText(practice.title, 22);
     const markerTooltipHeight = titleLines.length * 13 + 12;
     markerTooltip.setAttribute(
       'transform',
-      `translate(${x < width / 2 ? 14 : -204} ${-markerTooltipHeight / 2})`
+      `translate(${x < width / 2 ? 14 : -164} ${-markerTooltipHeight - 8})`
     );
     const markerTooltipRect = document.createElementNS(namespace, 'rect');
-    markerTooltipRect.setAttribute('width', '200');
+    markerTooltipRect.setAttribute('width', '150');
     markerTooltipRect.setAttribute('height', String(markerTooltipHeight));
     markerTooltipRect.setAttribute('rx', '8');
     const markerTooltipText = document.createElementNS(namespace, 'text');
@@ -2706,7 +2723,15 @@ document.addEventListener('dragstart', event => {
 });
 
 function showWelcomeDialog() {
-  if (!welcomeDialog || !welcomeClose || appDesktopViewport.matches || localStorage.getItem('learncpnbWelcomeSeen')) {
+  const profileView = document.getElementById('userProfileView');
+  if (
+    !welcomeDialog ||
+    !welcomeClose ||
+    appDesktopViewport.matches ||
+    (profileView && !profileView.hidden) ||
+    new URLSearchParams(window.location.search).get('view') === 'profile' ||
+    localStorage.getItem('learncpnbWelcomeSeen')
+  ) {
     return;
   }
 
@@ -2907,9 +2932,14 @@ fontSizeSetting.addEventListener('input', () => {
   localStorage.setItem(fontSizeStorageKey, String(fontSize));
 });
 
+fontSizeSetting.addEventListener('change', () => {
+  window.dispatchEvent(new Event('learncpnb:user-data-updated'));
+});
+
 invertColorsSetting.addEventListener('change', () => {
   document.documentElement.classList.toggle('color-inverted', invertColorsSetting.checked);
   localStorage.setItem(invertColorsStorageKey, String(invertColorsSetting.checked));
+  window.dispatchEvent(new Event('learncpnb:user-data-updated'));
 });
 
 openSettingsButton.addEventListener('click', () => {

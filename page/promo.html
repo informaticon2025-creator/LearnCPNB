@@ -7,11 +7,12 @@
   <meta name="theme-color" content="#0b1f4b">
   <meta name="description" content="Actividades y material de aprendizaje para funcionarios.">
   <title>Actividad | Tu learn | CPNB</title>
-  <link rel="stylesheet" href="style/css.css?v=129">
+  <link rel="stylesheet" href="style/css.css?v=148">
   <link rel="icon" type="image/png" href="icon.png">
   <script src="interaction/register-sw.js" defer></script>
   <script src="interaction/practice-lives.js" defer></script>
-  <script src="interaction/promo.js?v=22" defer></script>
+  <script src="interaction/user-profile.js?v=17" defer></script>
+  <script src="interaction/promo.js?v=28" defer></script>
   <script src="interaction/desktop-notice.js?v=2" defer></script>
 </head>
 <body>
@@ -32,11 +33,11 @@
       <path d="M12 2 20 6v5c0 5-3.5 8-8 11-4.5-2-8-6-8-11V6l8-4Z"></path>
     </svg>
     <span id="practiceLivesCount">5/5</span>
-    <svg class="practice-lives-dots" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle cx="5" cy="12" r="1.5"></circle>
-      <circle cx="12" cy="12" r="1.5"></circle>
-      <circle cx="19" cy="12" r="1.5"></circle>
+    <span class="practice-points-divider" aria-hidden="true"></span>
+    <svg class="practice-points-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 1 14.5 8.5 20 4 16 10 23 12 16 14 20 20 14.5 15.5 12 23 9.5 15.5 4 20 8 14 1 12 8 10 4 4 9.5 8.5Z"></path>
     </svg>
+    <span class="practice-points-count" id="practicePointsCount">0</span>
   </div>
 
   <main class="app-main" id="promoContent">

@@ -9,6 +9,7 @@ if (!adPopup || !adPopupClose || !adContainer || !inlineAdPlacement) {
   console.error('No se pudo preparar la ventana de anuncios.');
 } else {
   let adTimer;
+  let profileIsOpen = new URLSearchParams(window.location.search).get('view') === 'profile';
 
   function readAdPopupState() {
     const saved = localStorage.getItem(adPopupStateKey);
@@ -22,11 +23,13 @@ if (!adPopup || !adPopupClose || !adContainer || !inlineAdPlacement) {
   }
 
   function showInlineAd() {
+    if (profileIsOpen) return;
     inlineAdPlacement.hidden = false;
     inlineAdPlacement.appendChild(adContainer);
   }
 
   function scheduleAd() {
+    if (profileIsOpen) return;
     const state = readAdPopupState();
     if (state.shown >= adPopupDelays.length) {
       showInlineAd();
@@ -39,6 +42,7 @@ if (!adPopup || !adPopupClose || !adContainer || !inlineAdPlacement) {
   }
 
   function tryShowAd() {
+    if (profileIsOpen) return;
     const hasAd = adContainer.querySelector('[class*="__bn-container"]');
     if (!hasAd) {
       adTimer = window.setTimeout(tryShowAd, 2000);
@@ -57,9 +61,20 @@ if (!adPopup || !adPopupClose || !adContainer || !inlineAdPlacement) {
 
   adPopupClose.addEventListener('click', () => adPopup.close());
   adPopup.addEventListener('close', () => {
+    if (profileIsOpen) return;
     const state = readAdPopupState();
     if (state.shown >= adPopupDelays.length) showInlineAd();
     else scheduleAd();
+  });
+  window.addEventListener('learncpnb:profile-navigation', event => {
+    profileIsOpen = event.detail === 'open';
+    if (profileIsOpen) {
+      window.clearTimeout(adTimer);
+      if (adPopup.open) adPopup.close();
+      inlineAdPlacement.hidden = true;
+      return;
+    }
+    scheduleAd();
   });
   window.addEventListener('pagehide', () => window.clearTimeout(adTimer), { once: true });
 
