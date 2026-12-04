@@ -77,8 +77,12 @@
   };
   const profileStorageKey = 'learncpnb-user-profile-v1';
   const backupStorageKey = 'learncpnb-profile-backup-json-v1';
+  const profileHistoryStorageKey = 'learncpnb-profile-history-pending-v1';
+  const profileHistoryFileName = 'historial.json';
   const sessionUnlockedStorageKey = 'learncpnb-session-unlocked-v1';
   const sessionLastActivityStorageKey = 'learncpnb-session-last-activity-v1';
+  const weeklyFeedbackNextAtStorageKey = 'learncpnb-weekly-feedback-next-at-v1';
+  const weeklyFeedbackShownSessionKey = 'learncpnb-weekly-feedback-shown-session-v1';
   const passwordRecoveryStorageKey = 'learncpnb-password-recovery-request-v1';
   const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
   const fontSizeStorageKey = 'learncpnb-font-size';
@@ -88,6 +92,7 @@
   const passwordAlgorithm = 'PBKDF2-SHA-256';
   const passwordIterations = 310000;
   const sessionIdleTimeout = 3 * 60 * 1000;
+  const weeklyFeedbackInterval = 7 * 24 * 60 * 60 * 1000;
   const passwordRecoveryCodes = new Set([
     'dxuHlCG4EP',
     'dxMjammgyw',
@@ -115,8 +120,13 @@
   let pendingAvatarDataUrl = '';
   let backupDirectoryHandle = null;
   let backupDirectoryPersistenceError = null;
+  let profileHistorySyncPromise = Promise.resolve();
   let syncNotice = '';
   let sessionLockDialog = null;
+  let weeklyFeedbackDialog = null;
+  let weeklyFeedbackElements = null;
+  let weeklyFeedbackTimer = null;
+  let weeklyFeedbackSent = false;
   let sessionLockEmailInput = null;
   let sessionLockPasswordInput = null;
   let sessionLockDescription = null;
@@ -674,6 +684,15 @@
     if (!profile || profile.email !== sessionRecoveryRequest.email) {
       throw new Error('El correo del perfil ya no coincide con la solicitud.');
     }
+    let backupPermissionError = null;
+    try {
+      if (!await ensureBackupDirectoryAccess(true)) {
+        backupPermissionError = new Error('No hay una carpeta LearnPNB autorizada para guardar la copia.');
+      }
+    } catch (error) {
+      backupPermissionError = error;
+      console.error('No se pudo obtener permiso para actualizar el respaldo.', error);
+    }
     const updatedProfile = validateProfile({
       ...profile,
       credential: await createPasswordCredential(password)
@@ -682,11 +701,18 @@
     localStorage.setItem(profileStorageKey, JSON.stringify(updatedProfile));
     let backupWarning = '';
     try {
+      recordProfileHistoryEvent('password_changed');
+    } catch (error) {
+      console.error('No se pudo registrar el cambio de contraseña.', error);
+      backupWarning = ' No se pudo guardar el registro del cambio de contraseña.';
+    }
+    try {
       localStorage.setItem(backupStorageKey, JSON.stringify(backup));
+      if (backupPermissionError) throw backupPermissionError;
       await syncBackup(false, backup);
     } catch (error) {
       console.error('La contraseña se cambió, pero no se pudo actualizar el respaldo.', error);
-      backupWarning = ' No se pudo actualizar la copia de seguridad; abre el perfil para sincronizarla.';
+      backupWarning += ' No se pudo actualizar el respaldo en LearnPNB; revisa los permisos de la carpeta.';
     }
     try {
       localStorage.removeItem(passwordRecoveryStorageKey);
@@ -785,6 +811,9 @@
       if (!sessionLocked && sessionLastActivityAt) {
         sessionStorage.setItem(sessionLastActivityStorageKey, String(sessionLastActivityAt));
       }
+      if (weeklyFeedbackDialog && weeklyFeedbackDialog.open && !weeklyFeedbackSent) {
+        sessionStorage.removeItem(weeklyFeedbackShownSessionKey);
+      }
     });
     window.addEventListener('pageshow', () => {
       if (!sessionLocked && Date.now() - sessionLastActivityAt >= sessionIdleTimeout) {
@@ -796,6 +825,7 @@
   function startAuthenticatedSession() {
     const now = Date.now();
     sessionLocked = false;
+    sessionStorage.removeItem(weeklyFeedbackShownSessionKey);
     sessionLastActivityAt = now;
     sessionLastStoredActivityAt = now;
     sessionStorage.setItem(sessionUnlockedStorageKey, 'true');
@@ -804,6 +834,7 @@
     if (sessionLockStatus) sessionLockStatus.textContent = '';
     if (sessionLockDialog?.open) sessionLockDialog.close();
     scheduleSessionLock();
+    scheduleWeeklyFeedbackPrompt();
   }
 
   function initializeSessionLock() {
@@ -960,9 +991,14 @@
     return svg;
   }
 
+  function getCurrentRank(completedCount) {
+    const availableRanks = rankDefinitions.filter(rank => !rank.locked);
+    return [...availableRanks].reverse().find(rank => completedCount >= rank.requirement);
+  }
+
   function renderRankProgress(completedCount) {
     const availableRanks = rankDefinitions.filter(rank => !rank.locked);
-    const currentRank = [...availableRanks].reverse().find(rank => completedCount >= rank.requirement);
+    const currentRank = getCurrentRank(completedCount);
     const currentIndex = rankDefinitions.indexOf(currentRank);
     const nextRank = availableRanks.find(rank => rank.requirement > completedCount);
     elements.currentRankName.textContent = currentRank.name;
@@ -987,6 +1023,234 @@
       elements.rankProgressFill.style.width = '100%';
     }
 
+  }
+
+  function createWeeklyFeedbackDialog() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'weekly-feedback-dialog';
+    dialog.setAttribute('aria-labelledby', 'weeklyFeedbackHeading');
+    dialog.setAttribute('aria-describedby', 'weeklyFeedbackDescription');
+
+    const card = document.createElement('section');
+    card.className = 'weekly-feedback-card';
+    const closeButton = document.createElement('button');
+    closeButton.className = 'weekly-feedback-close';
+    closeButton.type = 'button';
+    closeButton.textContent = 'Ahora no';
+    closeButton.setAttribute('aria-label', 'Recordarme la próxima semana');
+
+    const heading = document.createElement('h2');
+    heading.id = 'weeklyFeedbackHeading';
+    heading.textContent = 'COMO VAS DE RACHA';
+    const description = document.createElement('p');
+    description.id = 'weeklyFeedbackDescription';
+    description.className = 'weekly-feedback-description';
+    description.textContent = 'Cuéntanos qué tanto te ha gustado LearnPNB esta semana.';
+
+    const stars = document.createElement('div');
+    stars.className = 'weekly-feedback-stars';
+    stars.setAttribute('role', 'radiogroup');
+    stars.setAttribute('aria-label', 'Calificación de la aplicación, de una a cinco estrellas');
+    const starButtons = Array.from({ length: 5 }, (_, index) => {
+      const rating = index + 1;
+      const button = document.createElement('button');
+      button.className = 'weekly-feedback-star';
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-label', `${rating} ${rating === 1 ? 'estrella' : 'estrellas'}`);
+      button.setAttribute('aria-checked', 'false');
+      button.tabIndex = index === 0 ? 0 : -1;
+      button.dataset.rating = String(rating);
+      button.textContent = '★';
+      button.addEventListener('click', () => selectWeeklyFeedbackRating(rating));
+      stars.appendChild(button);
+      return button;
+    });
+
+    stars.addEventListener('keydown', event => {
+      const currentIndex = starButtons.findIndex(button => button.getAttribute('aria-checked') === 'true');
+      const startIndex = currentIndex < 0 ? 0 : currentIndex;
+      let nextIndex = startIndex;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowUp') nextIndex = Math.min(4, startIndex + 1);
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') nextIndex = Math.max(0, startIndex - 1);
+      else return;
+      event.preventDefault();
+      selectWeeklyFeedbackRating(nextIndex + 1);
+      starButtons[nextIndex].focus();
+    });
+
+    const privacyNote = document.createElement('p');
+    privacyNote.className = 'weekly-feedback-privacy';
+    privacyNote.textContent = 'Al enviar se compartirán por correo tu nombre, correo, jerarquía, calificación y prácticas completadas. Nunca se envía tu contraseña.';
+    const status = document.createElement('p');
+    status.className = 'weekly-feedback-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    const submit = document.createElement('button');
+    submit.className = 'weekly-feedback-submit';
+    submit.type = 'button';
+    submit.textContent = 'Enviar';
+    submit.disabled = true;
+    submit.addEventListener('click', () => {
+      void sendWeeklyFeedback();
+    });
+    closeButton.addEventListener('click', closeWeeklyFeedbackDialog);
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeWeeklyFeedbackDialog();
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) closeWeeklyFeedbackDialog();
+    });
+
+    card.append(closeButton, heading, description, stars, privacyNote, status, submit);
+    dialog.appendChild(card);
+    document.body.appendChild(dialog);
+    weeklyFeedbackElements = { dialog, starButtons, closeButton, status, submit };
+    return dialog;
+  }
+
+  function selectWeeklyFeedbackRating(rating) {
+    if (!weeklyFeedbackElements) return;
+    const hasRating = Number.isSafeInteger(rating) && rating >= 1 && rating <= 5;
+    weeklyFeedbackElements.starButtons.forEach((button, index) => {
+      const selected = hasRating && Number(button.dataset.rating) === rating;
+      button.setAttribute('aria-checked', String(selected));
+      button.tabIndex = selected || (!hasRating && index === 0) ? 0 : -1;
+    });
+    weeklyFeedbackElements.submit.disabled = !hasRating;
+  }
+
+  function closeWeeklyFeedbackDialog() {
+    if (!weeklyFeedbackDialog || !weeklyFeedbackDialog.open) return;
+    if (!weeklyFeedbackSent) {
+      try {
+        localStorage.setItem(weeklyFeedbackNextAtStorageKey, String(Date.now() + weeklyFeedbackInterval));
+      } catch (error) {
+        console.error('No se pudo posponer la encuesta semanal.', error);
+        if (weeklyFeedbackElements) {
+          weeklyFeedbackElements.status.textContent = 'No se pudo guardar el recordatorio. Inténtalo de nuevo.';
+        }
+        return;
+      }
+    }
+    weeklyFeedbackDialog.close();
+    scheduleWeeklyFeedbackPrompt();
+  }
+
+  async function sendWeeklyFeedback() {
+    if (!weeklyFeedbackElements || weeklyFeedbackElements.submit.disabled) return;
+    const selectedButton = weeklyFeedbackElements.starButtons.find(
+      button => button.getAttribute('aria-checked') === 'true'
+    );
+    if (!selectedButton) {
+      weeklyFeedbackElements.status.textContent = 'Selecciona de una a cinco estrellas antes de enviar.';
+      return;
+    }
+
+    const submitButton = weeklyFeedbackElements.submit;
+    submitButton.disabled = true;
+    weeklyFeedbackElements.status.className = 'weekly-feedback-status';
+    weeklyFeedbackElements.status.textContent = 'Enviando tu reporte...';
+    try {
+      const previousNextAt = localStorage.getItem(weeklyFeedbackNextAtStorageKey);
+      const profile = readProfile();
+      if (!profile) throw new Error('No se encontró el perfil de usuario.');
+      if (!window.LearnCPNBEmailJS || typeof window.LearnCPNBEmailJS.send !== 'function') {
+        throw new Error('El servicio de correo no está disponible.');
+      }
+      const completedIds = readCompletedPromoIds();
+      const currentRank = getCurrentRank(completedIds.length);
+      const rankLevel = rankDefinitions.indexOf(currentRank);
+      const rating = Number(selectedButton.dataset.rating);
+      const timestamp = new Date().toLocaleString('es-VE');
+      const completedSummary = completedIds.length
+        ? completedIds.join(', ')
+        : 'Ninguna práctica completada todavía';
+      const commentText = [
+        'Reporte semanal de LearnPNB',
+        `Calificación de la app: ${rating}/5 estrellas`,
+        `Nombre: ${profile.firstName} ${profile.lastName}`,
+        `Correo registrado: ${profile.email}`,
+        `Jerarquía: ${currentRank.name} (Nivel ${rankLevel})`,
+        `Prácticas completadas (${completedIds.length}): ${completedSummary}`,
+        `Fecha del reporte: ${timestamp}`
+      ].join('\n');
+
+      localStorage.setItem(weeklyFeedbackNextAtStorageKey, String(Date.now() + weeklyFeedbackInterval));
+      try {
+        await window.LearnCPNBEmailJS.send({
+          article_title: 'Reporte semanal de LearnPNB',
+          article_url: new URL('index.html', document.baseURI).href,
+          comment_name: `${profile.firstName} ${profile.lastName}`,
+          comment_text: commentText
+        });
+      } catch (error) {
+        if (previousNextAt === null) {
+          localStorage.removeItem(weeklyFeedbackNextAtStorageKey);
+        } else {
+          localStorage.setItem(weeklyFeedbackNextAtStorageKey, previousNextAt);
+        }
+        throw error;
+      }
+
+      weeklyFeedbackSent = true;
+      weeklyFeedbackElements.status.classList.add('is-success');
+      weeklyFeedbackElements.status.textContent = 'Reporte enviado. Gracias por ayudarnos a mejorar LearnPNB.';
+      weeklyFeedbackElements.closeButton.textContent = 'Cerrar';
+      weeklyFeedbackElements.closeButton.setAttribute('aria-label', 'Cerrar confirmación');
+      submitButton.hidden = true;
+      submitButton.disabled = true;
+      scheduleWeeklyFeedbackPrompt();
+      weeklyFeedbackElements.closeButton.focus();
+    } catch (error) {
+      console.error('No se pudo enviar el reporte semanal por correo.', error);
+      weeklyFeedbackElements.status.classList.add('is-error');
+      weeklyFeedbackElements.status.textContent = `No se pudo enviar el reporte: ${error.message}`;
+      submitButton.disabled = false;
+    }
+  }
+
+  function scheduleWeeklyFeedbackPrompt() {
+    if (weeklyFeedbackTimer !== null) {
+      window.clearTimeout(weeklyFeedbackTimer);
+      weeklyFeedbackTimer = null;
+    }
+    if (!hasProfileUi || sessionLocked) return;
+
+    try {
+      if (!readProfile()) return;
+      const now = Date.now();
+      const savedNextAt = localStorage.getItem(weeklyFeedbackNextAtStorageKey);
+      let nextAt = Number(savedNextAt);
+      if (savedNextAt === null || !Number.isFinite(nextAt) || nextAt <= 0) {
+        nextAt = now + weeklyFeedbackInterval;
+        localStorage.setItem(weeklyFeedbackNextAtStorageKey, String(nextAt));
+      }
+      if (nextAt > now) {
+        weeklyFeedbackTimer = window.setTimeout(scheduleWeeklyFeedbackPrompt, nextAt - now);
+        return;
+      }
+      if (weeklyFeedbackDialog && weeklyFeedbackDialog.open) return;
+      if (sessionStorage.getItem(weeklyFeedbackShownSessionKey) === 'true') return;
+      sessionStorage.setItem(weeklyFeedbackShownSessionKey, 'true');
+      weeklyFeedbackSent = false;
+      if (!weeklyFeedbackDialog) weeklyFeedbackDialog = createWeeklyFeedbackDialog();
+      if (weeklyFeedbackElements) {
+        weeklyFeedbackElements.status.textContent = '';
+        weeklyFeedbackElements.status.className = 'weekly-feedback-status';
+        weeklyFeedbackElements.submit.hidden = false;
+        weeklyFeedbackElements.submit.disabled = true;
+        weeklyFeedbackElements.closeButton.textContent = 'Ahora no';
+        weeklyFeedbackElements.closeButton.setAttribute('aria-label', 'Recordarme la próxima semana');
+        selectWeeklyFeedbackRating(0);
+      }
+      if (!weeklyFeedbackDialog.open) weeklyFeedbackDialog.showModal();
+      weeklyFeedbackElements.starButtons[0].focus();
+    } catch (error) {
+      console.error('No se pudo programar la encuesta semanal.', error);
+      setStatus(`No se pudo mostrar la encuesta semanal: ${error.message}`, 'error');
+    }
   }
 
   function updateProgress() {
@@ -1118,6 +1382,11 @@
       applyPreferences(preferences.invertColors, preferences.fontSize);
       localStorage.setItem(backupStorageKey, JSON.stringify(backup));
       accountSaved = true;
+      try {
+        recordProfileHistoryEvent('account_created');
+      } catch (historyError) {
+        console.error('No se pudo registrar la creación de la cuenta.', historyError);
+      }
       startAuthenticatedSession();
       elements.password.value = '';
       elements.passwordConfirm.value = '';
@@ -1139,6 +1408,13 @@
             await writeBackupFile(backupDirectoryHandle, true, backup);
             backupFileWritten = true;
             syncNotice = 'Cuenta y copia guardadas automáticamente en LearnPNB/perfil.json.';
+            try {
+              await syncProfileHistoryFile(false);
+            } catch (historyError) {
+              console.error('La cuenta se guardó, pero no se pudo crear LearnPNB/historial.json.', historyError);
+              syncNotice += ' No se pudo actualizar LearnPNB/historial.json.';
+              backupStatusKind = 'error';
+            }
           } catch (backupError) {
             console.error(backupError);
             syncNotice = `Cuenta guardada localmente, pero no se pudo escribir LearnPNB/perfil.json: ${backupError.message}`;
@@ -1150,6 +1426,13 @@
           await writeBackupFile(backupDirectoryHandle, false, backup);
           backupFileWritten = true;
           syncNotice = 'Cuenta y copia guardadas automáticamente en LearnPNB/perfil.json.';
+          try {
+            await syncProfileHistoryFile(false);
+          } catch (historyError) {
+            console.error('La cuenta se guardó, pero no se pudo crear LearnPNB/historial.json.', historyError);
+            syncNotice += ' No se pudo actualizar LearnPNB/historial.json.';
+            backupStatusKind = 'error';
+          }
         } catch (backupError) {
           console.error(backupError);
           syncNotice = `Cuenta guardada localmente, pero no se pudo escribir LearnPNB/perfil.json: ${backupError.message}`;
@@ -1160,7 +1443,7 @@
         backupStatusKind = 'error';
       }
       if (backupDirectoryPersistenceError && backupDirectoryHandle && backupFileWritten) {
-        syncNotice = 'LearnPNB/perfil.json se creó, pero el navegador no pudo recordar la carpeta y volverá a pedir permiso después.';
+        syncNotice += ' El navegador no pudo recordar la carpeta y volverá a pedir permiso después.';
         backupStatusKind = 'error';
       }
       setStatus(syncNotice, backupStatusKind);
@@ -1260,6 +1543,12 @@
         ? 'LearnPNB/perfil.json se creó, pero el navegador volverá a pedir permiso en otra sesión.'
         : 'Copia guardada automáticamente en LearnPNB/perfil.json.';
       setStatus(syncNotice, backupDirectoryPersistenceError ? 'error' : 'success');
+      try {
+        await syncProfileHistoryFile(false);
+      } catch (historyError) {
+        console.error('No se pudo actualizar LearnPNB/historial.json.', historyError);
+        setStatus(`${syncNotice} No se pudo actualizar LearnPNB/historial.json.`, 'error');
+      }
     } catch (error) {
       const message = error.name === 'AbortError'
         ? 'Se canceló el permiso; no se creó LearnPNB/perfil.json. El respaldo local sigue guardado.'
@@ -1304,6 +1593,143 @@
     await writable.close();
   }
 
+  function readPendingProfileHistory() {
+    const saved = localStorage.getItem(profileHistoryStorageKey);
+    if (!saved) return [];
+    let entries;
+    try {
+      entries = JSON.parse(saved);
+    } catch (error) {
+      throw new Error('El registro de cambios pendiente no es un JSON válido.', { cause: error });
+    }
+    if (!Array.isArray(entries) || entries.some(entry =>
+      !entry ||
+      typeof entry.id !== 'string' ||
+      typeof entry.type !== 'string' ||
+      !['account_created', 'password_changed', 'practice_completed'].includes(entry.type) ||
+      typeof entry.at !== 'string' ||
+      !Number.isFinite(Date.parse(entry.at)) ||
+      (entry.type === 'practice_completed' &&
+        (!Number.isSafeInteger(entry.promoId) || entry.promoId < 1 || entry.promoId > 999))
+    )) {
+      throw new Error('El registro de cambios pendiente tiene un formato inválido.');
+    }
+    return entries;
+  }
+
+  function recordProfileHistoryEvent(type, details = {}) {
+    if (!['account_created', 'password_changed', 'practice_completed'].includes(type)) {
+      throw new Error('El tipo de cambio del perfil no es válido.');
+    }
+    const entry = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+      type,
+      at: new Date().toISOString()
+    };
+    if (type === 'practice_completed') {
+      if (!Number.isSafeInteger(details.promoId) || details.promoId < 1 || details.promoId > 999) {
+        throw new Error('El identificador de la práctica no es válido.');
+      }
+      entry.promoId = details.promoId;
+    }
+    const entries = readPendingProfileHistory();
+    entries.push(entry);
+    localStorage.setItem(profileHistoryStorageKey, JSON.stringify(entries));
+    return entry;
+  }
+
+  async function readProfileHistoryFile(handle) {
+    let fileHandle;
+    try {
+      fileHandle = await handle.getFileHandle(profileHistoryFileName);
+    } catch (error) {
+      if (error.name === 'NotFoundError') return [];
+      throw error;
+    }
+    const file = await fileHandle.getFile();
+    const contents = await file.text();
+    if (!contents.trim()) return [];
+    let history;
+    try {
+      history = JSON.parse(contents);
+    } catch (error) {
+      throw new Error('El archivo LearnPNB/historial.json no contiene JSON válido.', { cause: error });
+    }
+    if (
+      !history ||
+      history.version !== 1 ||
+      !Array.isArray(history.events) ||
+      history.events.some(entry =>
+        !entry ||
+        typeof entry.id !== 'string' ||
+        typeof entry.type !== 'string' ||
+        !['account_created', 'password_changed', 'practice_completed'].includes(entry.type) ||
+        typeof entry.at !== 'string' ||
+        !Number.isFinite(Date.parse(entry.at)) ||
+        (entry.type === 'practice_completed' &&
+          (!Number.isSafeInteger(entry.promoId) || entry.promoId < 1 || entry.promoId > 999))
+      )
+    ) {
+      throw new Error('El archivo LearnPNB/historial.json tiene un formato inválido.');
+    }
+    return history.events;
+  }
+
+  async function writePendingProfileHistoryFile(requestPermission) {
+    const pendingEntries = readPendingProfileHistory();
+    if (!pendingEntries.length) return false;
+    if (!backupDirectoryHandle && 'indexedDB' in window) {
+      backupDirectoryHandle = await loadBackupDirectory();
+    }
+    if (!backupDirectoryHandle) return false;
+
+    await ensureDirectoryWritePermission(backupDirectoryHandle, requestPermission);
+    const savedEntries = await readProfileHistoryFile(backupDirectoryHandle);
+    const entryIds = new Set(savedEntries.map(entry => entry.id));
+    const events = [
+      ...savedEntries,
+      ...pendingEntries.filter(entry => !entryIds.has(entry.id))
+    ];
+    const fileHandle = await backupDirectoryHandle.getFileHandle(profileHistoryFileName, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      events
+    }, null, 2));
+    await writable.close();
+    const syncedEntryIds = new Set(pendingEntries.map(entry => entry.id));
+    const unsyncedEntries = readPendingProfileHistory()
+      .filter(entry => !syncedEntryIds.has(entry.id));
+    if (unsyncedEntries.length) {
+      localStorage.setItem(profileHistoryStorageKey, JSON.stringify(unsyncedEntries));
+    } else {
+      localStorage.removeItem(profileHistoryStorageKey);
+    }
+    return true;
+  }
+
+  function syncProfileHistoryFile(requestPermission = false) {
+    const nextSync = profileHistorySyncPromise.then(
+      () => writePendingProfileHistoryFile(requestPermission)
+    );
+    profileHistorySyncPromise = nextSync.catch(() => {});
+    return nextSync;
+  }
+
+  async function ensureBackupDirectoryAccess(requestPermission) {
+    if (!backupDirectoryHandle && 'indexedDB' in window) {
+      backupDirectoryHandle = await loadBackupDirectory();
+    }
+    if (!backupDirectoryHandle && requestPermission && supportsDirectoryPicker()) {
+      const directoryResult = await startDirectorySelection();
+      if (directoryResult.error) throw directoryResult.error;
+    }
+    if (!backupDirectoryHandle) return false;
+    await ensureDirectoryWritePermission(backupDirectoryHandle, requestPermission);
+    return true;
+  }
+
   async function syncBackup(requestPermission = true, backup = collectBackupData()) {
     if (!backupDirectoryHandle && 'indexedDB' in window) {
       backupDirectoryHandle = await loadBackupDirectory();
@@ -1313,6 +1739,7 @@
       return;
     }
     await writeBackupFile(backupDirectoryHandle, requestPermission, backup);
+    await syncProfileHistoryFile(false);
     syncNotice = 'Copia actualizada en LearnPNB/perfil.json.';
     setStatus(syncNotice, 'success');
   }
@@ -1370,6 +1797,7 @@
         return;
       }
       await writeBackupFile(backupDirectoryHandle, false, backup);
+      await syncProfileHistoryFile(false);
       syncNotice = 'Copia actualizada automáticamente en LearnPNB/perfil.json.';
     } catch (error) {
       syncNotice = `No se pudo actualizar automáticamente la copia: ${error.message}`;
@@ -1437,6 +1865,21 @@
     void syncStoredBackupFromLocalData();
     if (profileView && !profileView.hidden) updateProgress();
   });
+  window.addEventListener('learncpnb:practice-completed', event => {
+    try {
+      if (!readProfile()) return;
+      recordProfileHistoryEvent('practice_completed', { promoId: event.detail && event.detail.promoId });
+      void syncProfileHistoryFile(false).catch(error => {
+        console.error('La práctica quedó registrada localmente, pero no se pudo actualizar LearnPNB/historial.json.', error);
+        if (hasProfileUi) {
+          setStatus('La práctica quedó registrada en el dispositivo, pero no se pudo actualizar LearnPNB/historial.json.', 'error');
+        }
+      });
+    } catch (error) {
+      console.error('No se pudo registrar la práctica en el historial local.', error);
+      if (hasProfileUi) setStatus(`No se pudo registrar la práctica: ${error.message}`, 'error');
+    }
+  });
   window.addEventListener('storage', event => {
     if (event.key === profileStorageKey) updateHeaderAvatarFromProfile();
     if (
@@ -1453,6 +1896,7 @@
   void syncStoredBackupFromLocalData();
   updateHeaderAvatarFromProfile();
   initializeSessionLock();
+  scheduleWeeklyFeedbackPrompt();
 
   if (!hasProfileUi) return;
 

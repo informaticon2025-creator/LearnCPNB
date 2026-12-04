@@ -185,6 +185,9 @@ function markPromoCompleted(promoId) {
       promotion = 'official';
     }
     window.dispatchEvent(new Event('learncpnb:user-data-updated'));
+    window.dispatchEvent(new CustomEvent('learncpnb:practice-completed', {
+      detail: { promoId }
+    }));
   }
   const draftPrefix = `learncpnb-promo-progress-${promoId}-`;
   Object.keys(localStorage)
