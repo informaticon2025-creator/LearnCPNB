@@ -76,6 +76,16 @@ function losePracticeLife() {
   return state;
 }
 
+function awardAnswerPoints(startedAt) {
+  try {
+    practiceLives.awardAnswerPoints(performance.now() - startedAt);
+    return true;
+  } catch (error) {
+    console.error('No se pudieron guardar los puntos estrella de la respuesta.', error);
+    return false;
+  }
+}
+
 function getLifeLossMessage(state) {
   if (state.lives === 0) {
     return 'Espera tus vidas, sigue aprendiendo...';
@@ -536,6 +546,7 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
     const fieldset = document.createElement('fieldset');
     fieldset.className = 'promo-question';
     fieldset.dataset.questionIndex = String(questionIndex);
+    fieldset.dataset.shownAt = String(performance.now());
     fieldsetsByQuestionIndex.set(questionIndex, fieldset);
     const legend = createPromoElement('legend', '', question.pregunta);
     fieldset.appendChild(legend);
@@ -623,6 +634,7 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
     const formData = new FormData(form);
     const incorrectFieldsets = [];
     const selectedAnswers = [];
+    let pointsSaveFailed = false;
     block.preguntas.forEach((question, questionIndex) => {
       const fieldset = fieldsetsByQuestionIndex.get(questionIndex);
       const name = `promo-${blockIndex}-question-${questionIndex}`;
@@ -639,7 +651,15 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
           correct: question.opciones[selected].correcta
         });
       });
-      if (!correct) incorrectFieldsets.push(fieldset);
+      if (!correct) {
+        incorrectFieldsets.push(fieldset);
+      } else if (fieldset.dataset.starPointsAwarded !== 'true') {
+        if (awardAnswerPoints(Number(fieldset.dataset.shownAt))) {
+          fieldset.dataset.starPointsAwarded = 'true';
+        } else {
+          pointsSaveFailed = true;
+        }
+      }
     });
 
     if (incorrectFieldsets.length) {
@@ -661,6 +681,9 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
             savePromoQuizDraft(promoId, blockIndex, form);
           };
       showQuizFeedback(false, onDismiss, getLifeLossMessage(state));
+      if (pointsSaveFailed) {
+        status.textContent = 'No se pudieron guardar los puntos estrella de una o más respuestas correctas.';
+      }
       return;
     }
     selectedAnswers.forEach(({ label }) => label.classList.add('is-correct'));
@@ -696,7 +719,8 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
     promotion === 'official'
       ? '¡Felicitaciones! ¡Ya eres Oficial!'
       : sectionCompleted ? `¡Completaste ${completionContext.sectionName}!` : undefined);
-    status.textContent = `Resultado: ${block.preguntas.length} de ${block.preguntas.length} respuestas correctas.`;
+    status.textContent = `Resultado: ${block.preguntas.length} de ${block.preguntas.length} respuestas correctas.` +
+      (pointsSaveFailed ? ' No se pudieron guardar los puntos estrella de una o más respuestas.' : '');
   });
 
   section.appendChild(form);
@@ -932,8 +956,10 @@ function renderKeyPracticePage(entries) {
   let questionNumber = 0;
   let previousQuestion;
   let currentQuestion;
+  let currentQuestionStartedAt = 0;
 
   function showQuestion(question) {
+    const previousCurrentQuestion = currentQuestion;
     currentQuestion = question || questionPool.shift();
     if (!currentQuestion) {
       questionPool = createKeyPracticeQuestionPool(entries);
@@ -942,6 +968,9 @@ function renderKeyPracticePage(entries) {
         questionPool.push(currentQuestion);
         currentQuestion = questionPool.shift();
       }
+    }
+    if (currentQuestion !== previousCurrentQuestion) {
+      currentQuestionStartedAt = performance.now();
     }
     form.replaceChildren();
     form.appendChild(createPromoElement('p', 'promo-quiz-progress', `Pregunta ${questionNumber + 1}`));
@@ -1002,12 +1031,16 @@ function renderKeyPracticePage(entries) {
     selectedLabel.classList.add('is-correct');
     form.querySelector('button[type="submit"]').disabled = true;
     const completedQuestion = currentQuestion;
+    const pointsSaved = awardAnswerPoints(currentQuestionStartedAt);
     playPracticeSound('victory');
     showQuizFeedback(true, () => {
       questionNumber += 1;
       previousQuestion = completedQuestion.pregunta;
       showQuestion();
-    }, completedQuestion.explicacion);
+    }, [
+      completedQuestion.explicacion,
+      pointsSaved ? '' : 'No se pudieron guardar los puntos estrella.'
+    ].filter(Boolean).join(' '));
   });
 
   showQuestion();

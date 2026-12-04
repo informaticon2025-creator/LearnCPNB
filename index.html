@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=158">
+  <link rel="stylesheet" href="style/css.css?v=159">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -382,14 +382,32 @@
             </div>
             <h3>Crear contraseña</h3>
             <div class="user-profile-password-fields">
-              <label class="user-profile-field" for="userProfilePassword">
-                Contraseña
-                <input id="userProfilePassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
-              </label>
-              <label class="user-profile-field" for="userProfilePasswordConfirm">
-                Confirmar contraseña
-                <input id="userProfilePasswordConfirm" name="passwordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
-              </label>
+              <div class="user-profile-field">
+                <label for="userProfilePassword">Contraseña</label>
+                <span class="user-profile-password-input">
+                  <input id="userProfilePassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                  <button class="user-profile-password-toggle" id="userProfilePasswordToggle" type="button" aria-label="Mostrar contraseña" aria-controls="userProfilePassword" aria-pressed="false">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                      <circle cx="12" cy="12" r="2.5"></circle>
+                      <path class="user-profile-password-eye-slash" d="m4 4 16 16"></path>
+                    </svg>
+                  </button>
+                </span>
+              </div>
+              <div class="user-profile-field">
+                <label for="userProfilePasswordConfirm">Confirmar contraseña</label>
+                <span class="user-profile-password-input">
+                  <input id="userProfilePasswordConfirm" name="passwordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+                  <button class="user-profile-password-toggle" id="userProfilePasswordConfirmToggle" type="button" aria-label="Mostrar contraseña" aria-controls="userProfilePasswordConfirm" aria-pressed="false">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                      <circle cx="12" cy="12" r="2.5"></circle>
+                      <path class="user-profile-password-eye-slash" d="m4 4 16 16"></path>
+                    </svg>
+                  </button>
+                </span>
+              </div>
             </div>
             <p>La contraseña se guarda como verificador local, nunca en texto plano. Esta cuenta no sincroniza datos con un servidor.</p>
           </div>
@@ -634,7 +652,7 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/practice-lives.js"></script>
   <script src="interaction/inter.js?v=46"></script>
   <script src="interaction/emailjs.js?v=1"></script>
-  <script src="interaction/user-profile.js?v=29"></script>
+  <script src="interaction/user-profile.js?v=30"></script>
   <script>
 (function(orrx){
 var d = document,

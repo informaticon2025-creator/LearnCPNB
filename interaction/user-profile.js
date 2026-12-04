@@ -41,6 +41,8 @@
     email: document.getElementById('userProfileEmail'),
     password: document.getElementById('userProfilePassword'),
     passwordConfirm: document.getElementById('userProfilePasswordConfirm'),
+    passwordToggle: document.getElementById('userProfilePasswordToggle'),
+    passwordConfirmToggle: document.getElementById('userProfilePasswordConfirmToggle'),
     personalFields: document.getElementById('userProfilePersonalFields'),
     registrationFields: document.getElementById('userProfileRegistrationFields'),
     registrationSummary: document.getElementById('userProfileRegistrationSummary'),
@@ -85,6 +87,7 @@
   const profileHistoryFileName = 'historial.json';
   const sessionUnlockedStorageKey = 'learncpnb-session-unlocked-v1';
   const sessionLastActivityStorageKey = 'learncpnb-session-last-activity-v1';
+  const starPointsStorageKey = window.LearnCPNBPracticeLives.starPointsStorageKey;
   const weeklyFeedbackNextAtStorageKey = 'learncpnb-weekly-feedback-next-at-v1';
   const weeklyFeedbackShownSessionKey = 'learncpnb-weekly-feedback-shown-session-v1';
   const passwordRecoveryStorageKey = 'learncpnb-password-recovery-request-v1';
@@ -907,8 +910,8 @@
     elements.personalFields.querySelectorAll('input, select').forEach(field => {
       field.disabled = isPasswordStep || hasProfile;
     });
-    elements.registrationFields.querySelectorAll('input').forEach(input => {
-      input.disabled = !isPasswordStep;
+    elements.registrationFields.querySelectorAll('input, button').forEach(field => {
+      field.disabled = !isPasswordStep;
     });
     elements.nextStepButton.hidden = !isRegistration || step !== 1;
     elements.previousStepButton.hidden = !isPasswordStep;
@@ -1273,7 +1276,7 @@
     try {
       const completedCount = readCompletedPromoIds().length;
       elements.completedCount.textContent = String(completedCount);
-      elements.pointsCount.textContent = String(completedCount);
+      elements.pointsCount.textContent = String(window.LearnCPNBPracticeLives.getStarPoints());
       renderRankProgress(completedCount);
     } catch (error) {
       setStatus(error.message, 'error');
@@ -1284,6 +1287,12 @@
     pendingAvatarDataUrl = '';
     elements.password.value = '';
     elements.passwordConfirm.value = '';
+    [elements.passwordToggle, elements.passwordConfirmToggle].forEach(button => {
+      button.setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-label', 'Mostrar contraseña');
+    });
+    elements.password.type = 'password';
+    elements.passwordConfirm.type = 'password';
     let profile = null;
     try {
       profile = readProfile();
@@ -1328,7 +1337,10 @@
       version: 1,
       savedAt: new Date().toISOString(),
       profile,
-      progress: { completedPromoIds: readCompletedPromoIds() },
+      progress: {
+        completedPromoIds: readCompletedPromoIds(),
+        starPoints: window.LearnCPNBPracticeLives.getStarPoints()
+      },
       preferences: {
         fontSize,
         invertColors: preferences
@@ -1907,6 +1919,18 @@
     }
   }
 
+  function updateLocalBackupFromStoredData() {
+    try {
+      const profile = readProfile();
+      if (!profile) return;
+      const backup = collectBackupData(profile);
+      localStorage.setItem(backupStorageKey, JSON.stringify(backup));
+    } catch (error) {
+      console.error('No se pudo actualizar la copia local con los puntos estrella.', error);
+      if (hasProfileUi) setStatus(`No se pudo actualizar la copia local: ${error.message}`, 'error');
+    }
+  }
+
   function readAvatarFile(file) {
     if (!file.type.startsWith('image/')) {
       return Promise.reject(new Error('Selecciona un archivo de imagen.'));
@@ -1966,6 +1990,10 @@
     void syncStoredBackupFromLocalData();
     if (profileView && !profileView.hidden) updateProgress();
   });
+  window.addEventListener('learncpnb:star-points-updated', () => {
+    updateLocalBackupFromStoredData();
+    if (profileView && !profileView.hidden) updateProgress();
+  });
   window.addEventListener('learncpnb:practice-completed', event => {
     try {
       if (!readProfile()) return;
@@ -1983,6 +2011,11 @@
   });
   window.addEventListener('storage', event => {
     if (event.key === profileStorageKey) updateHeaderAvatarFromProfile();
+    if (event.key === starPointsStorageKey) {
+      updateLocalBackupFromStoredData();
+      if (profileView && !profileView.hidden) updateProgress();
+      return;
+    }
     if (
       event.key === profileStorageKey ||
       event.key === completedPromosStorageKey ||
@@ -2042,6 +2075,18 @@
       `${elements.firstName.value.trim()} ${elements.lastName.value.trim()} · ${elements.email.value.trim()} · ${getUserTypeLabel(elements.userType.value)}`;
     setRegistrationStep(2);
     elements.password.focus();
+  });
+
+  [
+    { input: elements.password, button: elements.passwordToggle },
+    { input: elements.passwordConfirm, button: elements.passwordConfirmToggle }
+  ].forEach(({ input, button }) => {
+    button.addEventListener('click', () => {
+      const isVisible = input.type === 'password';
+      input.type = isVisible ? 'text' : 'password';
+      button.setAttribute('aria-pressed', String(isVisible));
+      button.setAttribute('aria-label', isVisible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    });
   });
 
   elements.previousStepButton.addEventListener('click', () => {

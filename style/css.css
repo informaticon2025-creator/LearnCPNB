@@ -1666,6 +1666,47 @@ html.color-inverted .session-lock-submit {
   gap: 12px;
 }
 
+.user-profile-password-input {
+  position: relative;
+  display: block;
+}
+
+.user-profile-field .user-profile-password-input input[type="text"],
+.user-profile-field .user-profile-password-input input[type="password"] {
+  padding-right: 42px;
+}
+
+.user-profile-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.user-profile-password-toggle:hover,
+.user-profile-password-toggle:focus-visible {
+  color: var(--accent-color);
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+.user-profile-password-eye-slash {
+  display: none;
+}
+
+.user-profile-password-toggle[aria-pressed="true"] .user-profile-password-eye-slash {
+  display: initial;
+}
+
 .user-profile-registration-fields > p {
   color: var(--text-muted);
   font-size: 0.8rem;

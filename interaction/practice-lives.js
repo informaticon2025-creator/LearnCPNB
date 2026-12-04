@@ -1,6 +1,7 @@
 (() => {
   const storageKey = 'learncpnb-practice-lives';
   const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
+  const starPointsStorageKey = 'learncpnb-star-points-v1';
   const stateVersion = 2;
   const maxLives = 5;
   const recoveryIntervalMs = 2 * 60 * 60 * 1000;
@@ -98,11 +99,35 @@
     return new Set(completedIds).size;
   }
 
+  function getStarPoints() {
+    const saved = localStorage.getItem(starPointsStorageKey);
+    if (saved === null) return getCompletedPracticeCount();
+    const points = Number(saved);
+    if (!Number.isSafeInteger(points) || points < 0 || String(points) !== saved) {
+      throw new Error('El registro de puntos estrella no es válido.');
+    }
+    return points;
+  }
+
+  function awardAnswerPoints(responseTimeMs) {
+    if (!Number.isFinite(responseTimeMs) || responseTimeMs < 0) {
+      throw new Error('El tiempo de respuesta no es válido.');
+    }
+    const points = responseTimeMs < 5000 ? 20 : responseTimeMs < 20000 ? 15 : 7;
+    const total = getStarPoints() + points;
+    if (!Number.isSafeInteger(total)) {
+      throw new Error('El total de puntos estrella excede el límite permitido.');
+    }
+    localStorage.setItem(starPointsStorageKey, String(total));
+    window.dispatchEvent(new Event('learncpnb:star-points-updated'));
+    return { points, total };
+  }
+
   function updatePracticePoints() {
     const count = document.getElementById('practicePointsCount');
     if (!count) return;
     try {
-      const points = getCompletedPracticeCount();
+      const points = getStarPoints();
       count.textContent = String(points);
       const indicator = document.getElementById('practiceLivesIndicator');
       const lives = document.getElementById('practiceLivesCount');
@@ -118,16 +143,22 @@
   }
 
   window.addEventListener('learncpnb:user-data-updated', updatePracticePoints);
+  window.addEventListener('learncpnb:star-points-updated', updatePracticePoints);
   window.addEventListener('storage', event => {
-    if (event.key === completedPromosStorageKey) updatePracticePoints();
+    if (event.key === completedPromosStorageKey || event.key === starPointsStorageKey) {
+      updatePracticePoints();
+    }
   });
 
   window.LearnCPNBPracticeLives = Object.freeze({
     storageKey,
+    starPointsStorageKey,
     maxLives,
     getState,
     loseLife,
     getCompletedPracticeCount,
+    getStarPoints,
+    awardAnswerPoints,
     updatePracticePoints
   });
   updatePracticePoints();
