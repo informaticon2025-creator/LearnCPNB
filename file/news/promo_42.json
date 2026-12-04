@@ -1,0 +1,64 @@
+{
+  "titulo": "Retención de Vehículos (Art. 181)",
+  "descripcion": "Casos y motivos legales para la retención de vehículos según la Ley de Tránsito Terrestre",
+  "categoria": "Legislación y tránsito",
+  "fecha": "04/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Responder",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "El Artículo 181 de la Ley de Tránsito Terrestre de Venezuela establece los supuestos legales por los cuales las autoridades competentes pueden proceder a la retención de un vehículo para evitar sanciones y garantizar la seguridad vial."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Selecciona todas las opciones correctas sobre la retención de vehículos (Art. 181)",
+      "preguntas": [
+        {
+          "pregunta": "1: ¿Cuáles de los siguientes son motivos legales de retención de un vehículo según el Artículo 181 de la Ley de Tránsito Terrestre?",
+          "multiRespuesta": true,
+          "opciones": [
+            {
+              "texto": "Circulación en condiciones de inseguridad y mal funcionamiento",
+              "correcta": true
+            },
+            {
+              "texto": "Falta de documento que demuestre la propiedad del vehículo",
+              "correcta": true
+            },
+            {
+              "texto": "Vehículo sin placas identificadoras, salvo permiso provisional",
+              "correcta": true
+            },
+            {
+              "texto": "Vehículo involucrado en accidentes de tránsito con personas lesionadas o fallecidas",
+              "correcta": true
+            },
+            {
+              "texto": "Falsificación de documentos de registro o seriales de identificación del vehículo",
+              "correcta": true
+            },
+            {
+              "texto": "Llevar el vehículo limpio y con el tanque de combustible lleno",
+              "correcta": false
+            },
+            {
+              "texto": "Tener la revisión y el mantenimiento preventivo al día",
+              "correcta": false
+            },
+            {
+              "texto": "Circular respetando los límites de velocidad y señales de tránsito",
+              "correcta": false
+            },
+            {
+              "texto": "Portar toda la documentación legal y póliza de seguro vigente",
+              "correcta": false
+            }
+          ],
+          "explicacion": "Las opciones correctas corresponden a los supuestos contemplados en el Artículo 181 para la retención vehicular; las demás describen condiciones normales, preventivas o de cumplimiento vial."
+        }
+      ]
+    }
+  ]
+}

@@ -40,9 +40,10 @@
     38,
     39,
     40,
-    41
+    41,
+    42
   ],
-  "nextId": 42,
+  "nextId": 43,
   "activities": [
     {
       "id": 1,
@@ -412,6 +413,15 @@
       "fecha": "21/11/2026",
       "enlace": "page/promo.html",
       "textoBoton": "Verificar"
+    },
+    {
+      "id": 42,
+      "titulo": "Retención de Vehículos",
+      "descripcion": "Casos y motivos legales para la retención de vehículos según la Ley de Tránsito Terrestre",
+      "categoria": "Legislación y tránsito",
+      "fecha": "04/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Responder"
     }
   ]
 }
