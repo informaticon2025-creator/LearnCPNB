@@ -913,7 +913,7 @@
     elements.nextStepButton.hidden = !isRegistration || step !== 1;
     elements.previousStepButton.hidden = !isPasswordStep;
     elements.submitButton.hidden = hasProfile || (isRegistration && !isPasswordStep);
-    elements.cancelButton.hidden = isPasswordStep;
+    elements.cancelButton.hidden = isRegistration;
     elements.detailsTitle.textContent = isPasswordStep ? 'Seguridad de la cuenta' : 'Datos personales';
     elements.readonlyDetails.hidden = !hasProfile;
     elements.currentRank.hidden = !hasProfile;
