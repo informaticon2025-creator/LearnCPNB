@@ -48,7 +48,10 @@
     readonlyFirstName: document.getElementById('userProfileReadonlyFirstName'),
     readonlyLastName: document.getElementById('userProfileReadonlyLastName'),
     readonlyEmail: document.getElementById('userProfileReadonlyEmail'),
+    readonlyUserType: document.getElementById('userProfileReadonlyUserType'),
+    userType: document.getElementById('userProfileUserType'),
     detailsTitle: document.getElementById('userProfileDetailsTitle'),
+    eyebrow: document.querySelector('#userProfileView .user-profile-eyebrow'),
     title: document.getElementById('userProfileTitle'),
     accountType: document.getElementById('userProfileAccountType'),
     submitButton: document.getElementById('userProfileSubmitButton'),
@@ -77,6 +80,7 @@
   };
   const profileStorageKey = 'learncpnb-user-profile-v1';
   const backupStorageKey = 'learncpnb-profile-backup-json-v1';
+  const registrationEmailPendingStorageKey = 'learncpnb-registration-email-pending-v1';
   const profileHistoryStorageKey = 'learncpnb-profile-history-pending-v1';
   const profileHistoryFileName = 'historial.json';
   const sessionUnlockedStorageKey = 'learncpnb-session-unlocked-v1';
@@ -186,6 +190,9 @@
       typeof profile.email !== 'string' ||
       profile.email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email) ||
+      (profile.accountType !== undefined &&
+        profile.accountType !== '' &&
+        !['student', 'active'].includes(profile.accountType)) ||
       !isAvatarDataUrl(profile.avatarDataUrl) ||
       !credential ||
       credential.algorithm !== passwordAlgorithm ||
@@ -203,6 +210,7 @@
       firstName: profile.firstName.trim(),
       lastName: profile.lastName.trim(),
       email: profile.email.trim().toLowerCase(),
+      accountType: ['student', 'active'].includes(profile.accountType) ? profile.accountType : '',
       avatarDataUrl: profile.avatarDataUrl,
       credential: {
         algorithm: credential.algorithm,
@@ -223,6 +231,12 @@
       throw new Error('No se pudo leer el perfil guardado como JSON.', { cause: error });
     }
     return validateProfile(profile);
+  }
+
+  function getUserTypeLabel(value) {
+    if (value === 'student') return 'Estudiante';
+    if (value === 'active') return 'Activo (Funcionario)';
+    return 'No especificado';
   }
 
   function encodeBase64(bytes) {
@@ -513,6 +527,7 @@
           console.error('No se pudo limpiar el estado de recuperación.', error);
         }
         startAuthenticatedSession();
+        void retryPendingRegistrationEmail();
         return;
       }
       sessionLockStatus.textContent = 'La contraseña no es correcta. Inténtalo otra vez.';
@@ -886,10 +901,11 @@
   function setRegistrationStep(step, hasProfile = false) {
     const isRegistration = !hasProfile;
     const isPasswordStep = isRegistration && step === 2;
+    profileView.classList.toggle('is-registration', isRegistration);
     elements.personalFields.hidden = isPasswordStep || hasProfile;
     elements.registrationFields.hidden = !isPasswordStep;
-    elements.personalFields.querySelectorAll('input').forEach(input => {
-      input.disabled = isPasswordStep || hasProfile;
+    elements.personalFields.querySelectorAll('input, select').forEach(field => {
+      field.disabled = isPasswordStep || hasProfile;
     });
     elements.registrationFields.querySelectorAll('input').forEach(input => {
       input.disabled = !isPasswordStep;
@@ -1278,15 +1294,18 @@
     elements.firstName.value = profile ? profile.firstName : '';
     elements.lastName.value = profile ? profile.lastName : '';
     elements.email.value = profile ? profile.email : '';
+    elements.userType.value = profile ? profile.accountType : '';
     elements.readonlyFirstName.textContent = profile ? profile.firstName : '';
     elements.readonlyLastName.textContent = profile ? profile.lastName : '';
     elements.readonlyEmail.textContent = profile ? profile.email : '';
+    elements.readonlyUserType.textContent = profile ? getUserTypeLabel(profile.accountType) : '';
+    elements.eyebrow.textContent = profile ? 'PERFIL DE USUARIO' : 'CREA TU CUENTA';
     elements.title.textContent = profile
       ? `${profile.firstName} ${profile.lastName}`
-      : 'Crear cuenta local';
+      : 'Crear cuenta';
     elements.accountType.textContent = profile
-      ? profile.email
-      : 'Regístrate para guardar tus datos en este dispositivo';
+      ? `${getUserTypeLabel(profile.accountType)} · ${profile.email}`
+      : 'Registra tus datos para comenzar.';
     elements.registrationSummary.textContent = '';
     setRegistrationStep(profile ? 0 : 1, Boolean(profile));
     elements.submitButton.textContent = 'Crear cuenta';
@@ -1337,19 +1356,80 @@
     return backup;
   }
 
+  function createRegistrationEmailParams(profile) {
+    const userType = getUserTypeLabel(profile.accountType);
+    return {
+      article_title: 'Nuevo registro de usuario LearnPNB',
+      article_url: new URL('index.html', document.baseURI).href,
+      comment_name: `${profile.firstName} ${profile.lastName}`,
+      comment_text: [
+        'Nuevo registro de usuario en LearnPNB',
+        `Nombre: ${profile.firstName}`,
+        `Apellido: ${profile.lastName}`,
+        `Correo: ${profile.email}`,
+        `Tipo de usuario: ${userType}`,
+        `Fecha de registro: ${new Date().toLocaleString('es-VE')}`,
+        'No se incluyó ninguna contraseña ni credencial.'
+      ].join('\n')
+    };
+  }
+
+  async function flushRegistrationEmailNotification() {
+    const savedNotification = localStorage.getItem(registrationEmailPendingStorageKey);
+    if (!savedNotification) return false;
+    let templateParams;
+    try {
+      templateParams = JSON.parse(savedNotification);
+    } catch (error) {
+      throw new Error('El aviso de registro pendiente tiene un formato inválido.', { cause: error });
+    }
+    if (
+      !templateParams ||
+      typeof templateParams.article_title !== 'string' ||
+      typeof templateParams.article_url !== 'string' ||
+      typeof templateParams.comment_name !== 'string' ||
+      typeof templateParams.comment_text !== 'string'
+    ) {
+      throw new Error('El aviso de registro pendiente tiene un formato inválido.');
+    }
+    if (!window.LearnCPNBEmailJS || typeof window.LearnCPNBEmailJS.send !== 'function') {
+      throw new Error('El servicio de correo no está disponible.');
+    }
+    await window.LearnCPNBEmailJS.send(templateParams);
+    localStorage.removeItem(registrationEmailPendingStorageKey);
+    return true;
+  }
+
+  async function retryPendingRegistrationEmail() {
+    try {
+      const sent = await flushRegistrationEmailNotification();
+      if (sent) setStatus('El aviso de registro se envió correctamente por correo.', 'success');
+    } catch (error) {
+      console.error('La cuenta está creada, pero el aviso de registro no se pudo enviar.', error);
+      setStatus(`La cuenta está creada; el aviso de registro sigue pendiente: ${error.message}`, 'error');
+    }
+  }
+
   async function registerLocalAccount() {
     let accountSaved = false;
+    let registrationEmailSent = false;
+    let registrationEmailWarning = '';
+    elements.submitButton.disabled = true;
     try {
       if (readProfile()) throw new Error('Ya existe una cuenta local en este dispositivo.');
       const firstName = elements.firstName.value.trim();
       const lastName = elements.lastName.value.trim();
       const email = elements.email.value.trim().toLowerCase();
+      const accountType = elements.userType.value;
       const password = elements.password.value;
       if (!firstName || firstName.length > 40 || !lastName || lastName.length > 40) {
         throw new Error('Escribe un nombre y un apellido de hasta 40 caracteres.');
       }
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         throw new Error('Escribe un correo electrónico válido.');
+      }
+      if (!['student', 'active'].includes(accountType)) {
+        throw new Error('Selecciona si eres estudiante o funcionario activo.');
       }
       if (password.length < 8 || password.length > 128) {
         throw new Error('La contraseña debe tener entre 8 y 128 caracteres.');
@@ -1370,6 +1450,7 @@
         firstName,
         lastName,
         email,
+        accountType,
         avatarDataUrl: pendingAvatarDataUrl,
         credential
       });
@@ -1387,9 +1468,24 @@
       } catch (historyError) {
         console.error('No se pudo registrar la creación de la cuenta.', historyError);
       }
-      startAuthenticatedSession();
       elements.password.value = '';
       elements.passwordConfirm.value = '';
+      setStatus('Cuenta guardada. Enviando aviso de registro...', 'success');
+      let registrationNotificationQueued = false;
+      try {
+        localStorage.setItem(
+          registrationEmailPendingStorageKey,
+          JSON.stringify(createRegistrationEmailParams(profile))
+        );
+        registrationNotificationQueued = true;
+        registrationEmailSent = await flushRegistrationEmailNotification();
+      } catch (emailError) {
+        console.error('No se pudo enviar el aviso de nuevo registro.', emailError);
+        registrationEmailWarning = registrationNotificationQueued
+          ? ' El aviso de registro no se pudo enviar; se reintentará cuando vuelvas a abrir el perfil.'
+          : ' No se pudo guardar ni enviar el aviso de registro por correo.';
+      }
+      startAuthenticatedSession();
       populateForm();
 
       syncNotice = 'Cuenta y respaldo JSON guardados localmente.';
@@ -1446,7 +1542,10 @@
         syncNotice += ' El navegador no pudo recordar la carpeta y volverá a pedir permiso después.';
         backupStatusKind = 'error';
       }
-      setStatus(syncNotice, backupStatusKind);
+      setStatus(
+        `${syncNotice}${registrationEmailWarning}${registrationEmailSent ? ' El aviso de registro se envió por correo.' : ''}`,
+        registrationEmailWarning ? 'error' : backupStatusKind
+      );
     } catch (error) {
       if (error.name === 'AbortError') {
         setStatus('Registro cancelado; no se guardó la cuenta.');
@@ -1456,6 +1555,8 @@
           'error'
         );
       }
+    } finally {
+      elements.submitButton.disabled = false;
     }
   }
 
@@ -1900,6 +2001,18 @@
 
   if (!hasProfileUi) return;
 
+  window.addEventListener('learncpnb:app-ready', () => {
+    if (!profileView.hidden) return;
+    try {
+      if (readProfile()) return;
+      populateForm();
+      navigateProfile('open');
+      elements.firstName.focus();
+    } catch (error) {
+      setStatus(`No se pudo preparar el registro: ${error.message}`, 'error');
+    }
+  });
+
   openButton.addEventListener('click', () => {
     populateForm();
     navigateProfile('open');
@@ -1909,7 +2022,10 @@
     } catch (error) {
       setStatus(error.message, 'error');
     }
-    if (hasSavedProfile) void ensureBackupFileFromProfileOpen();
+    if (hasSavedProfile) {
+      void ensureBackupFileFromProfileOpen();
+      void retryPendingRegistrationEmail();
+    }
   });
 
   form.addEventListener('submit', event => {
@@ -1918,12 +2034,12 @@
   });
 
   elements.nextStepButton.addEventListener('click', () => {
-    const personalInputs = elements.personalFields.querySelectorAll('input');
+    const personalInputs = elements.personalFields.querySelectorAll('input, select');
     for (const input of personalInputs) {
       if (!input.reportValidity()) return;
     }
     elements.registrationSummary.textContent =
-      `${elements.firstName.value.trim()} ${elements.lastName.value.trim()} · ${elements.email.value.trim()}`;
+      `${elements.firstName.value.trim()} ${elements.lastName.value.trim()} · ${elements.email.value.trim()} · ${getUserTypeLabel(elements.userType.value)}`;
     setRegistrationStep(2);
     elements.password.focus();
   });
@@ -1978,5 +2094,6 @@
   if (new URLSearchParams(window.location.search).get('view') === 'profile') {
     populateForm();
     navigateProfile('open');
+    void retryPendingRegistrationEmail();
   }
 })();

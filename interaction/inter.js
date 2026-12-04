@@ -3019,6 +3019,7 @@ async function loadApplication() {
   window.setTimeout(() => {
     loadingScreen.hidden = true;
     showWelcomeDialog();
+    window.dispatchEvent(new Event('learncpnb:app-ready'));
   }, 320);
 }
 

@@ -1189,11 +1189,176 @@ html.color-inverted .session-lock-submit {
   display: none !important;
 }
 
+.user-profile-view.is-registration {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgba(5, 18, 40, 0.97);
+  color: var(--text-main);
+}
+
+.user-profile-auth-brand {
+  display: none;
+}
+
+.user-profile-view.is-registration .user-profile-auth-brand {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.user-profile-view.is-registration .user-profile-auth-brand .loading-emblem {
+  width: 112px;
+  height: 112px;
+  margin-bottom: 0;
+}
+
+.user-profile-view.is-registration .user-profile-auth-brand .loading-emblem img {
+  width: 82px;
+  height: 82px;
+}
+
 .user-profile-content {
   display: grid;
   width: min(100%, 980px);
   gap: 14px;
   margin: 0 auto;
+}
+
+.user-profile-view.is-registration .user-profile-content {
+  width: min(100%, 430px);
+  gap: 0;
+  padding: clamp(24px, 6vw, 36px);
+  border: 1px solid var(--border-color);
+  border-radius: 22px;
+  background: var(--card-bg);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+}
+
+.user-profile-view.is-registration .user-profile-cover,
+.user-profile-view.is-registration .user-profile-avatar-stack,
+.user-profile-view.is-registration .user-profile-close {
+  display: none;
+}
+
+.user-profile-view.is-registration .user-profile-header {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  margin: 14px 0 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+
+.user-profile-view.is-registration .user-profile-eyebrow {
+  display: none;
+}
+
+.user-profile-view.is-registration .user-profile-header h2 {
+  margin: 4px 0 0;
+  color: var(--accent-color);
+  font-size: clamp(1.45rem, 5vw, 1.8rem);
+}
+
+.user-profile-view.is-registration .user-profile-identity > p:last-child {
+  margin-top: 10px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.user-profile-view.is-registration .user-profile-details {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  margin-top: 22px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.user-profile-view.is-registration .user-profile-details > h3 {
+  font-size: 0.95rem;
+}
+
+.user-profile-view.is-registration .user-profile-fields-grid,
+.user-profile-view.is-registration .user-profile-password-fields {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.user-profile-view.is-registration .user-profile-field-wide {
+  grid-column: auto;
+}
+
+.user-profile-view.is-registration .user-profile-field input,
+.user-profile-view.is-registration .user-profile-field select {
+  min-height: 48px;
+  border-radius: 12px;
+}
+
+.user-profile-view.is-registration .user-profile-registration-note {
+  font-size: 0.78rem;
+}
+
+.user-profile-view.is-registration .user-profile-registration-fields {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.user-profile-view.is-registration .user-profile-registration-fields > p {
+  line-height: 1.45;
+}
+
+.user-profile-view.is-registration .user-profile-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  margin-top: 20px;
+}
+
+.user-profile-view.is-registration .user-profile-actions > button {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+}
+
+.user-profile-view.is-registration .user-profile-submit {
+  order: 1;
+  border-radius: 12px;
+}
+
+.user-profile-view.is-registration #userProfileNextStepButton {
+  order: 1;
+}
+
+.user-profile-view.is-registration .user-profile-secondary-button {
+  order: 2;
+  border: 0;
+  background: transparent;
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.user-profile-view.is-registration .user-profile-secondary-button:hover,
+.user-profile-view.is-registration .user-profile-secondary-button:focus-visible {
+  background: transparent;
+  outline: 2px solid var(--accent-hover);
+}
+
+.user-profile-view.is-registration .user-profile-status {
+  margin-top: 12px;
 }
 
 .user-profile-cover {
@@ -1506,9 +1671,17 @@ html.color-inverted .session-lock-submit {
   font-size: 0.8rem;
 }
 
+.user-profile-registration-note {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
 .user-profile-field input[type="text"],
 .user-profile-field input[type="email"],
-.user-profile-field input[type="password"] {
+.user-profile-field input[type="password"],
+.user-profile-field select {
   width: 100%;
   min-height: 42px;
   padding: 9px 11px;

@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=156">
+  <link rel="stylesheet" href="style/css.css?v=158">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -298,6 +298,13 @@
 
     <section class="user-profile-view" id="userProfileView" aria-labelledby="userProfileTitle" hidden>
       <form class="user-profile-content" id="userProfileForm">
+        <div class="session-lock-brand user-profile-auth-brand" aria-hidden="true">
+          <div class="loading-emblem">
+            <img src="assets/cpnb-emblem.png" alt="">
+          </div>
+          <p class="loading-kicker">APRENDE FUNCIONARIO</p>
+          <p class="loading-title">LearnPNB</p>
+        </div>
         <div class="user-profile-cover" aria-hidden="true"></div>
         <header class="user-profile-header">
           <div class="user-profile-avatar-stack">
@@ -350,11 +357,23 @@
               Correo electrónico
               <input id="userProfileEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
             </label>
+            <label class="user-profile-field user-profile-field-wide" for="userProfileUserType">
+              Tipo de usuario
+              <select id="userProfileUserType" name="userType" required>
+                <option value="" selected disabled>Selecciona una opción</option>
+                <option value="student">Estudiante</option>
+                <option value="active">Activo (Funcionario)</option>
+              </select>
+            </label>
+            <p class="user-profile-registration-note">
+              Estos datos se guardan en tu dispositivo. Al registrarte, se enviarán a administración tu nombre, apellido, correo y tipo de usuario.
+            </p>
           </div>
           <dl class="user-profile-readonly-details" id="userProfileReadonlyDetails" hidden>
             <div><dt>Nombre</dt><dd id="userProfileReadonlyFirstName"></dd></div>
             <div><dt>Apellido</dt><dd id="userProfileReadonlyLastName"></dd></div>
             <div><dt>Correo electrónico</dt><dd id="userProfileReadonlyEmail"></dd></div>
+            <div><dt>Tipo de usuario</dt><dd id="userProfileReadonlyUserType"></dd></div>
           </dl>
           <div class="user-profile-registration-fields" id="userProfileRegistrationFields" hidden>
             <div class="user-profile-registration-summary">
@@ -613,9 +632,9 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/register-sw.js"></script>
   <script src="interaction/news-media.js?v=3"></script>
   <script src="interaction/practice-lives.js"></script>
-  <script src="interaction/inter.js?v=45"></script>
+  <script src="interaction/inter.js?v=46"></script>
   <script src="interaction/emailjs.js?v=1"></script>
-  <script src="interaction/user-profile.js?v=27"></script>
+  <script src="interaction/user-profile.js?v=29"></script>
   <script>
 (function(orrx){
 var d = document,
