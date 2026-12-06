@@ -50,6 +50,11 @@ h2 { margin-bottom: 0; color: var(--navy); font-size: 1.15rem; }
 .panel-heading h2, .panel-heading .step { color: #fff; text-shadow: 0 1px 1px rgba(0, 40, 90, 0.55); }
 .panel-heading .step { margin-bottom: 1px; }
 .connect-row { align-items: stretch; }
+.admin-navigation { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 6px; border: 1px solid #7b9ebf; border-radius: 6px; background: linear-gradient(#f7fbff, #dceafa); box-shadow: inset 1px 1px #fff, 2px 3px 7px rgba(25, 53, 89, 0.14); }
+.admin-tab { flex: 1 1 130px; min-height: 42px; padding: 8px 14px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--navy); font: inherit; font-weight: 700; cursor: pointer; }
+.admin-tab:hover { background: #e8f1fc; }
+.admin-tab.is-active { border-color: #14528f; background: linear-gradient(#65b4f5, #2582d5 48%, #0860b4); color: #fff; box-shadow: inset 1px 1px rgba(255, 255, 255, 0.45), 1px 2px 2px rgba(25, 53, 89, 0.16); }
+.admin-tab:focus-visible { outline: 2px solid rgba(36, 92, 158, 0.5); outline-offset: 2px; }
 input, select, textarea { width: 100%; border: 1px solid #7f9db9; border-radius: 3px; background: #fff; color: var(--text); box-shadow: inset 1px 1px 2px rgba(25, 53, 89, 0.08); }
 input, select { min-height: 44px; padding: 9px 12px; }
 textarea { display: block; min-height: 110px; padding: 10px 12px; resize: vertical; }
@@ -89,6 +94,16 @@ label { display: block; margin-bottom: 7px; color: var(--navy); font-size: 0.9re
 .empty-form { margin: 0; padding: 16px; border: 1px dashed #a6bfd9; border-radius: 4px; color: var(--muted); }
 .select-row { display: grid; grid-template-columns: 1fr 1.5fr auto; align-items: end; gap: 14px; margin-bottom: 17px; }
 .select-row > div { min-width: 0; }
+.account-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.account-form > div { min-width: 0; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.account-summary { margin-bottom: 0; }
+.account-list-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.account-list-section h3 { margin: 0; color: var(--navy); font-size: 1rem; }
+.registration-list { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.registration-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 9px 10px; border: 1px solid #c9d8e8; border-radius: 4px; background: #fff; }
+.registration-item-copy { min-width: 0; overflow-wrap: anywhere; }
+.recovery-message-field { margin-top: 14px; }
 .new-button { white-space: nowrap; }
 .button { min-height: 42px; padding: 9px 15px; border: 1px solid transparent; border-radius: 4px; color: #fff; font-weight: 700; cursor: pointer; box-shadow: inset 1px 1px rgba(255, 255, 255, 0.45), inset -1px -1px rgba(0, 37, 82, 0.15), 1px 2px 2px rgba(25, 53, 89, 0.16); transition: filter 120ms ease, box-shadow 120ms ease; }
 .button:hover:not(:disabled) { filter: brightness(1.06); }
@@ -123,6 +138,10 @@ footer { padding: 4px 4px 0; color: var(--muted); font-size: 0.85rem; text-align
   .connect-row input { flex: 1 1 100%; }
   .select-row { grid-template-columns: 1fr; }
   .select-row .button { width: 100%; }
+  .account-form { grid-template-columns: 1fr; }
+  .account-actions .button { flex: 1 1 100%; }
+  .registration-list li { align-items: stretch; flex-direction: column; }
+  .registration-list .button { width: 100%; }
   .panel-heading { align-items: flex-start; }
   .repo-label { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: right; }
   .actions-row { align-items: stretch; flex-wrap: wrap; }

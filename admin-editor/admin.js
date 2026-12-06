@@ -4,6 +4,30 @@ const elements = {
   token: document.getElementById('tokenInput'),
   connect: document.getElementById('connectButton'),
   disconnect: document.getElementById('disconnectButton'),
+  navigation: document.getElementById('adminNavigation'),
+  tabs: [...document.querySelectorAll('.admin-tab')],
+  eventsPanel: document.getElementById('eventsPanel'),
+  authenticationPanel: document.getElementById('authenticationPanel'),
+  messagesPanel: document.getElementById('messagesPanel'),
+  accountEmail: document.getElementById('accountEmailInput'),
+  accountPhone: document.getElementById('accountPhoneInput'),
+  approveAccount: document.getElementById('approveAccountButton'),
+  denyAccount: document.getElementById('denyAccountButton'),
+  refreshAccounts: document.getElementById('refreshAccountsButton'),
+  accountStatus: document.getElementById('accountStatus'),
+  accountSummary: document.getElementById('accountSummary'),
+  approvedAccountsList: document.getElementById('approvedAccountsList'),
+  recoveryEmail: document.getElementById('recoveryEmailInput'),
+  recoveryCode: document.getElementById('recoveryCodeSelect'),
+  recoveryMessage: document.getElementById('recoveryMessagePreview'),
+  prepareRecoveryEmail: document.getElementById('prepareRecoveryEmailButton'),
+  recoveryStatus: document.getElementById('recoveryStatus'),
+  messageTitle: document.getElementById('messageTitleInput'),
+  messageBody: document.getElementById('messageBodyInput'),
+  publishMessage: document.getElementById('publishMessageButton'),
+  refreshMessages: document.getElementById('refreshMessagesButton'),
+  messagesStatus: document.getElementById('messagesStatus'),
+  publishedMessagesList: document.getElementById('publishedMessagesList'),
   collection: document.getElementById('collectionSelect'),
   resource: document.getElementById('resourceSelect'),
   refresh: document.getElementById('refreshButton'),
@@ -33,6 +57,9 @@ let connected = false;
 let isCreating = false;
 let editorData = null;
 let addingNewPromotionCategory = false;
+let registrationRecords = { users: [], denied: [], messages: [] };
+let recoveryCodes = [];
+let currentAdminPanel = 'events';
 
 const fieldLabels = {
   titulo: 'Título',
@@ -172,6 +199,39 @@ function setStatus(message, kind = '') {
   elements.status.className = `status${kind ? ` is-${kind}` : ''}`;
 }
 
+function setAccountStatus(message, kind = '') {
+  elements.accountStatus.textContent = message;
+  elements.accountStatus.className = `status${kind ? ` is-${kind}` : ''}`;
+}
+
+function setRecoveryStatus(message, kind = '') {
+  elements.recoveryStatus.textContent = message;
+  elements.recoveryStatus.className = `status${kind ? ` is-${kind}` : ''}`;
+}
+
+function setMessagesStatus(message, kind = '') {
+  elements.messagesStatus.textContent = message;
+  elements.messagesStatus.className = `status${kind ? ` is-${kind}` : ''}`;
+}
+
+function selectAdminPanel(panelName) {
+  currentAdminPanel = panelName;
+  const panels = {
+    events: elements.eventsPanel,
+    authentication: elements.authenticationPanel,
+    messages: elements.messagesPanel
+  };
+  for (const [name, panel] of Object.entries(panels)) {
+    panel.hidden = !connected || name !== panelName;
+  }
+  for (const tab of elements.tabs) {
+    const selected = tab.dataset.adminPanel === panelName;
+    tab.classList.toggle('is-active', selected);
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
+}
+
 function setConnected(value) {
   connected = value;
   elements.badge.textContent = value ? 'Conectado' : 'Conexion Fallida';
@@ -184,6 +244,21 @@ function setConnected(value) {
   elements.collection.disabled = !value;
   elements.create.disabled = !value;
   elements.resource.disabled = !value || resources.length === 0;
+  elements.navigation.hidden = !value;
+  elements.accountEmail.disabled = !value;
+  elements.accountPhone.disabled = !value;
+  elements.approveAccount.disabled = !value;
+  elements.denyAccount.disabled = !value;
+  elements.refreshAccounts.disabled = !value;
+  elements.recoveryEmail.disabled = !value;
+  elements.recoveryCode.disabled = !value || recoveryCodes.length === 0;
+  elements.recoveryMessage.disabled = !value;
+  elements.prepareRecoveryEmail.disabled = !value || recoveryCodes.length === 0;
+  elements.messageTitle.disabled = !value;
+  elements.messageBody.disabled = !value;
+  elements.publishMessage.disabled = !value;
+  elements.refreshMessages.disabled = !value;
+  selectAdminPanel(value ? currentAdminPanel : '');
   if (!value) {
     resources = [];
     nextPromotionNumber = 1;
@@ -199,6 +274,21 @@ function setConnected(value) {
     elements.save.disabled = true;
     elements.remove.hidden = true;
     elements.meta.hidden = true;
+    registrationRecords = { users: [], denied: [], messages: [] };
+    recoveryCodes = [];
+    elements.accountEmail.value = '';
+    elements.accountPhone.value = '';
+    elements.accountSummary.textContent = '';
+    elements.approvedAccountsList.replaceChildren();
+    elements.recoveryEmail.value = '';
+    elements.recoveryCode.replaceChildren(new Option('Conecta GitHub para cargar códigos', ''));
+    elements.recoveryMessage.value = '';
+    elements.messageTitle.value = '';
+    elements.messageBody.value = '';
+    elements.publishedMessagesList.replaceChildren();
+    setAccountStatus('Conecta GitHub para administrar registros.');
+    setRecoveryStatus('Conecta GitHub para cargar los códigos.');
+    setMessagesStatus('Conecta GitHub para publicar novedades.');
   }
 }
 
@@ -547,6 +637,255 @@ function nextResourcePath() {
   return `${directory}/${prefix}_${String(number).padStart(2, '0')}.json`;
 }
 
+function renderApprovedAccounts() {
+  elements.approvedAccountsList.replaceChildren();
+  if (!registrationRecords.users.length) {
+    const empty = document.createElement('li');
+    empty.textContent = 'No hay cuentas aprobadas.';
+    elements.approvedAccountsList.append(empty);
+    return;
+  }
+
+  for (const account of registrationRecords.users) {
+    const item = document.createElement('li');
+    const copy = document.createElement('span');
+    copy.className = 'registration-item-copy';
+    copy.textContent = `${account.email} · ${account.phone}`;
+    const removeButton = document.createElement('button');
+    removeButton.className = 'button button-danger';
+    removeButton.type = 'button';
+    removeButton.textContent = 'Quitar de aprobados';
+    removeButton.disabled = !connected;
+    removeButton.addEventListener('click', () => void removeApprovedAccount(account));
+    item.append(copy, removeButton);
+    elements.approvedAccountsList.append(item);
+  }
+}
+
+function renderPublishedMessages() {
+  elements.publishedMessagesList.replaceChildren();
+  if (!registrationRecords.messages.length) {
+    const empty = document.createElement('li');
+    empty.textContent = 'No hay mensajes publicados.';
+    elements.publishedMessagesList.append(empty);
+    return;
+  }
+
+  for (const message of registrationRecords.messages) {
+    const item = document.createElement('li');
+    const copy = document.createElement('span');
+    copy.className = 'registration-item-copy';
+    copy.textContent = `${message.title} — ${message.body}`;
+    const removeButton = document.createElement('button');
+    removeButton.className = 'button button-danger';
+    removeButton.type = 'button';
+    removeButton.textContent = 'Eliminar';
+    removeButton.disabled = !connected;
+    removeButton.addEventListener('click', () => void deleteAppMessage(message));
+    item.append(copy, removeButton);
+    elements.publishedMessagesList.append(item);
+  }
+}
+
+async function loadRegistrationRecords() {
+  if (!connected) return;
+  elements.refreshAccounts.disabled = true;
+  setAccountStatus('Cargando registros de cuentas...');
+  try {
+    const result = await api('/api/registration-records');
+    registrationRecords = result.records;
+    elements.accountSummary.textContent =
+      `Cuentas aprobadas: ${registrationRecords.users.length} · Solicitudes negadas: ${registrationRecords.denied.length} · Mensajes: ${registrationRecords.messages.length}`;
+    renderApprovedAccounts();
+    renderPublishedMessages();
+    setAccountStatus('Lista de registros actualizada.', 'success');
+    setMessagesStatus('Lista de mensajes actualizada.', 'success');
+    return true;
+  } catch (error) {
+    setAccountStatus(error.message, 'error');
+    setMessagesStatus(error.message, 'error');
+    return false;
+  } finally {
+    elements.refreshAccounts.disabled = !connected;
+  }
+}
+
+async function removeApprovedAccount(account) {
+  const confirmed = window.confirm(
+    `¿Quitar ${account.email} de la lista de aprobados? Esto no borra el perfil guardado en su dispositivo.`
+  );
+  if (!confirmed) return;
+
+  setAccountStatus(`Quitando ${account.email} de aprobados...`);
+  try {
+    const result = await api('/api/registration-decision', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'remove',
+        email: account.email,
+        phone: account.phone
+      })
+    });
+    const refreshed = await loadRegistrationRecords();
+    setAccountStatus(
+      `Se quitó ${account.email} de la lista de aprobados. El perfil local no se borra.` +
+      (refreshed ? '' : ' No se pudo actualizar la lista; pulsa «Actualizar».') +
+      (result.saved.commit ? ` Commit: ${result.saved.commit}` : ''),
+      'success'
+    );
+  } catch (error) {
+    setAccountStatus(error.message, 'error');
+  }
+}
+
+async function submitAccountDecision(action) {
+  if (!connected) return;
+  if (!elements.accountEmail.reportValidity() || !elements.accountPhone.reportValidity()) return;
+
+  const email = elements.accountEmail.value.trim().toLowerCase();
+  const phone = elements.accountPhone.value.replace(/\D/g, '');
+  if (action === 'deny' && !window.confirm(
+    `¿Negar la solicitud de ${email}? La app mostrará el aviso de cuenta negada.`
+  )) {
+    return;
+  }
+
+  elements.approveAccount.disabled = true;
+  elements.denyAccount.disabled = true;
+  elements.refreshAccounts.disabled = true;
+  setAccountStatus(action === 'approve' ? 'Publicando la aprobación...' : 'Publicando la negación...');
+  try {
+    const result = await api('/api/registration-decision', {
+      method: 'POST',
+      body: JSON.stringify({ action, email, phone })
+    });
+    const refreshed = await loadRegistrationRecords();
+    setAccountStatus(
+      `${action === 'approve' ? 'Cuenta aprobada' : 'Solicitud negada'} para ${email}. La app aplicará el cambio automáticamente.` +
+      (refreshed ? '' : ' No se pudo actualizar la lista; pulsa «Actualizar».') +
+      (result.saved.commit ? ` Commit: ${result.saved.commit}` : ''),
+      'success'
+    );
+    elements.accountEmail.value = '';
+    elements.accountPhone.value = '';
+  } catch (error) {
+    setAccountStatus(error.message, 'error');
+  } finally {
+    elements.approveAccount.disabled = !connected;
+    elements.denyAccount.disabled = !connected;
+    elements.refreshAccounts.disabled = !connected;
+  }
+}
+
+async function loadRecoveryCodes() {
+  if (!connected) return;
+  elements.recoveryCode.disabled = true;
+  elements.prepareRecoveryEmail.disabled = true;
+  setRecoveryStatus('Cargando códigos desde dxcode.txt...');
+  try {
+    const result = await api('/api/recovery-codes');
+    recoveryCodes = result.codes;
+    elements.recoveryCode.replaceChildren(
+      new Option('Selecciona un código', ''),
+      ...recoveryCodes.map(code => new Option(code, code))
+    );
+    elements.recoveryCode.disabled = recoveryCodes.length === 0;
+    elements.prepareRecoveryEmail.disabled = recoveryCodes.length === 0;
+    setRecoveryStatus(`${recoveryCodes.length} códigos disponibles.`, 'success');
+  } catch (error) {
+    recoveryCodes = [];
+    elements.recoveryCode.replaceChildren(new Option('No se pudieron cargar los códigos', ''));
+    setRecoveryStatus(error.message, 'error');
+  }
+}
+
+function prepareRecoveryEmailDraft() {
+  if (!elements.recoveryEmail.reportValidity() || !elements.recoveryCode.reportValidity()) return;
+
+  const email = elements.recoveryEmail.value.trim().toLowerCase();
+  const code = elements.recoveryCode.value;
+  if (!recoveryCodes.includes(code)) {
+    setRecoveryStatus('Selecciona un código válido de dxcode.txt.', 'error');
+    return;
+  }
+
+  const subject = 'Código para recuperar tu cuenta LearnPNB';
+  const body = [
+    'Hola,',
+    '',
+    'Recibimos tu solicitud para recuperar el acceso a tu cuenta LearnPNB.',
+    `Tu código de recuperación es: ${code}`,
+    '',
+    'Escribe este código en la ventana de recuperación de LearnPNB y luego elige una contraseña nueva.',
+    'Si no solicitaste recuperar tu cuenta, puedes ignorar este mensaje.',
+    '',
+    'Administración LearnPNB'
+  ].join('\n');
+  elements.recoveryMessage.value = body;
+  const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const link = document.createElement('a');
+  link.href = mailto;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setRecoveryStatus('Borrador preparado en tu aplicación de correo. Revisa y envía el mensaje.', 'success');
+}
+
+async function publishAppMessage() {
+  if (!connected) return;
+  if (!elements.messageTitle.reportValidity() || !elements.messageBody.reportValidity()) return;
+
+  elements.publishMessage.disabled = true;
+  setMessagesStatus('Publicando el mensaje...');
+  try {
+    const result = await api('/api/app-message', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'publish',
+        title: elements.messageTitle.value,
+        body: elements.messageBody.value
+      })
+    });
+    const refreshed = await loadRegistrationRecords();
+    elements.messageTitle.value = '';
+    elements.messageBody.value = '';
+    setMessagesStatus(
+      'Mensaje publicado. Aparecerá como ventana emergente en la app.' +
+      (refreshed ? '' : ' No se pudo actualizar la lista; pulsa «Actualizar».') +
+      (result.saved.commit ? ` Commit: ${result.saved.commit}` : ''),
+      'success'
+    );
+  } catch (error) {
+    setMessagesStatus(error.message, 'error');
+  } finally {
+    elements.publishMessage.disabled = !connected;
+  }
+}
+
+async function deleteAppMessage(message) {
+  if (!window.confirm(`¿Eliminar el mensaje «${message.title}» de la app?`)) return;
+  elements.refreshMessages.disabled = true;
+  setMessagesStatus(`Eliminando «${message.title}»...`);
+  try {
+    const result = await api('/api/app-message', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'delete', id: message.id })
+    });
+    const refreshed = await loadRegistrationRecords();
+    setMessagesStatus(
+      `Se eliminó «${message.title}».` +
+      (refreshed ? '' : ' No se pudo actualizar la lista; pulsa «Actualizar».') +
+      (result.saved.commit ? ` Commit: ${result.saved.commit}` : ''),
+      'success'
+    );
+  } catch (error) {
+    setMessagesStatus(error.message, 'error');
+  } finally {
+    elements.refreshMessages.disabled = !connected;
+  }
+}
+
 async function connect() {
   const token = elements.token.value.trim();
   if (!token) {
@@ -565,6 +904,8 @@ async function connect() {
     setConnected(true);
     setStatus('Conexión correcta. El token solo permanece en la memoria del servidor local.', 'success');
     await loadResources();
+    await loadRegistrationRecords();
+    await loadRecoveryCodes();
   } catch (error) {
     setStatus(error.message, 'error');
   } finally {
@@ -645,7 +986,16 @@ async function removeLast() {
 
 elements.connect.addEventListener('click', connect);
 elements.disconnect.addEventListener('click', disconnect);
+for (const tab of elements.tabs) {
+  tab.addEventListener('click', () => selectAdminPanel(tab.dataset.adminPanel));
+}
 elements.refresh.addEventListener('click', () => loadResources(currentResource?.path));
+elements.refreshAccounts.addEventListener('click', loadRegistrationRecords);
+elements.refreshMessages.addEventListener('click', loadRegistrationRecords);
+elements.approveAccount.addEventListener('click', () => void submitAccountDecision('approve'));
+elements.denyAccount.addEventListener('click', () => void submitAccountDecision('deny'));
+elements.prepareRecoveryEmail.addEventListener('click', prepareRecoveryEmailDraft);
+elements.publishMessage.addEventListener('click', () => void publishAppMessage());
 elements.collection.addEventListener('change', () => {
   updatePromotionCategoryField();
   loadResources();
@@ -716,8 +1066,12 @@ elements.save.addEventListener('click', save);
 elements.remove.addEventListener('click', removeLast);
 
 api('/api/status')
-  .then(result => {
+  .then(async result => {
     setConnected(result.connected);
-    if (!result.connected) setStatus('Conecta el Cloud para comenzar. Los índices de contenido se actualizan automáticamente al publicar.');
+    if (result.connected) {
+      await Promise.all([loadResources(), loadRegistrationRecords(), loadRecoveryCodes()]);
+    } else {
+      setStatus('Conecta el Cloud para comenzar. Los índices de contenido se actualizan automáticamente al publicar.');
+    }
   })
   .catch(error => setStatus(error.message, 'error'));

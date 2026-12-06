@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=160">
+  <link rel="stylesheet" href="style/css.css?v=161">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -643,6 +643,15 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
     </div>
   </dialog>
 
+  <dialog class="app-announcement-dialog" id="appAnnouncementDialog" aria-labelledby="appAnnouncementTitle" aria-describedby="appAnnouncementBody">
+    <div class="app-announcement-card">
+      <p class="app-announcement-label">Novedad de LearnPNB</p>
+      <h2 id="appAnnouncementTitle"></h2>
+      <p id="appAnnouncementBody"></p>
+      <p class="app-announcement-hint">Toca cualquier parte para cerrar</p>
+    </div>
+  </dialog>
+
   <dialog class="ad-popup" id="adPopup" aria-labelledby="adPopupTitle">
     <div class="ad-popup-header">
       <h2 id="adPopupTitle">Anuncio</h2>
@@ -655,7 +664,7 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/practice-lives.js"></script>
   <script src="interaction/inter.js?v=47"></script>
   <script src="interaction/emailjs.js?v=1"></script>
-  <script src="interaction/user-profile.js?v=38"></script>
+  <script src="interaction/user-profile.js?v=40"></script>
   <script>
 (function(orrx){
 var d = document,

@@ -1,4 +1,5 @@
 const http = require('node:http');
+const { randomUUID } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { readFile } = require('node:fs/promises');
 const { isAbsolute, join } = require('node:path');
@@ -12,6 +13,7 @@ const GITHUB_API = 'https://api.github.com';
 const ADMIN_DIR = __dirname;
 const MAX_BODY_BYTES = 1024 * 1024;
 const PROMOTION_INDEX_PATH = 'file/news/promo_index.json';
+const REGISTRATION_REGISTRY_PATH = 'file/notRepeatUser.json';
 const catalogs = {
   news: { label: 'Noticias', directory: 'file/news', prefix: 'new', indexPath: 'file/news/new_index.json' },
   promotions: { label: 'Promociones', directory: 'file/news', prefix: 'promo' },
@@ -236,6 +238,197 @@ async function githubRequest(path, options = {}) {
     throw new HttpError(status, details);
   }
   return body;
+}
+
+function normalizeRegistrationEntries(entries, label) {
+  if (!Array.isArray(entries)) {
+    throw new HttpError(502, `El campo ${label} de notRepeatUser.json debe ser una lista.`);
+  }
+
+  return entries.flatMap(entry => {
+    if (!entry || typeof entry.email !== 'string' || typeof entry.phone !== 'string') {
+      throw new HttpError(502, `Hay una entrada inválida en ${label} de notRepeatUser.json.`);
+    }
+
+    const email = entry.email.trim().toLowerCase();
+    const phone = entry.phone.replace(/\D/g, '');
+    if (!email && !phone) return [];
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      !/^04\d{9}$/.test(phone)
+    ) {
+      throw new HttpError(502, `Hay un correo o teléfono inválido en ${label} de notRepeatUser.json.`);
+    }
+    return [{ email, phone }];
+  });
+}
+
+function normalizeAppMessages(messages) {
+  if (!Array.isArray(messages)) {
+    throw new HttpError(502, 'El campo messages de notRepeatUser.json debe ser una lista.');
+  }
+  return messages.map(message => {
+    if (
+      !message ||
+      typeof message.id !== 'string' ||
+      typeof message.title !== 'string' ||
+      typeof message.body !== 'string' ||
+      typeof message.createdAt !== 'string' ||
+      !message.id.trim() ||
+      !message.title.trim() ||
+      !message.body.trim() ||
+      message.title.length > 100 ||
+      message.body.length > 1000 ||
+      !Number.isFinite(Date.parse(message.createdAt))
+    ) {
+      throw new HttpError(502, 'Hay un mensaje inválido en notRepeatUser.json.');
+    }
+    return {
+      id: message.id,
+      title: message.title.trim(),
+      body: message.body.trim(),
+      createdAt: message.createdAt
+    };
+  });
+}
+
+async function getRegistrationRegistry() {
+  const file = await githubRequest(
+    `/repos/${OWNER}/${REPO}/contents/${encodedPath(REGISTRATION_REGISTRY_PATH)}?ref=${encodeURIComponent(BRANCH)}`
+  );
+  if (file.encoding !== 'base64' || typeof file.content !== 'string' || typeof file.sha !== 'string') {
+    throw new HttpError(502, 'GitHub no entregó notRepeatUser.json en el formato esperado.');
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(Buffer.from(file.content.replace(/\s/g, ''), 'base64').toString('utf8'));
+  } catch {
+    throw new HttpError(502, 'notRepeatUser.json contiene JSON inválido.');
+  }
+  if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.users)) {
+    throw new HttpError(502, 'notRepeatUser.json debe tener version 1 y una lista users.');
+  }
+
+  return {
+    sha: file.sha,
+    records: {
+      version: 1,
+      users: normalizeRegistrationEntries(parsed.users, 'users'),
+      denied: normalizeRegistrationEntries(parsed.denied === undefined ? [] : parsed.denied, 'denied'),
+      messages: normalizeAppMessages(parsed.messages === undefined ? [] : parsed.messages)
+    }
+  };
+}
+
+async function saveRegistrationRegistry(records, sha, message) {
+  const saved = await githubRequest(
+    `/repos/${OWNER}/${REPO}/contents/${encodedPath(REGISTRATION_REGISTRY_PATH)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({
+        message,
+        content: Buffer.from(`${JSON.stringify(records, null, 2)}\n`, 'utf8').toString('base64'),
+        branch: BRANCH,
+        sha
+      })
+    }
+  );
+  return {
+    path: REGISTRATION_REGISTRY_PATH,
+    commit: saved.commit?.html_url || ''
+  };
+}
+
+async function saveRegistrationDecision(body) {
+  if (!body || !['approve', 'deny', 'remove'].includes(body.action)) {
+    throw new HttpError(400, 'Selecciona aprobar, negar o quitar una cuenta.');
+  }
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const phone = typeof body.phone === 'string' ? body.phone.replace(/\D/g, '') : '';
+  if (
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !/^04\d{9}$/.test(phone)
+  ) {
+    throw new HttpError(400, 'Ingresa un correo válido y un teléfono venezolano de 11 dígitos que comience por 04.');
+  }
+
+  const { records, sha } = await getRegistrationRegistry();
+  const isSameAccount = record => record.email === email && record.phone === phone;
+  if (body.action === 'approve') {
+    const conflict = records.users.some(record =>
+      (record.email === email || record.phone === phone) && !isSameAccount(record)
+    );
+    if (conflict) {
+      throw new HttpError(409, 'El correo o teléfono ya está asociado a otros datos aprobados.');
+    }
+    records.users = records.users.filter(record => !isSameAccount(record));
+    records.users.push({ email, phone });
+    records.denied = records.denied.filter(record => !isSameAccount(record));
+  } else if (body.action === 'deny') {
+    records.users = records.users.filter(record => !isSameAccount(record));
+    records.denied = records.denied.filter(record => !isSameAccount(record));
+    records.denied.push({ email, phone });
+  } else {
+    const remainingUsers = records.users.filter(record => !isSameAccount(record));
+    if (remainingUsers.length === records.users.length) {
+      throw new HttpError(404, 'La cuenta ya no está en la lista de aprobados.');
+    }
+    records.users = remainingUsers;
+  }
+
+  const message = body.action === 'approve'
+    ? 'Aprobar cuenta LearnPNB'
+    : body.action === 'deny'
+      ? 'Negar solicitud de cuenta LearnPNB'
+      : 'Quitar cuenta de la lista de aprobados LearnPNB';
+  return saveRegistrationRegistry(records, sha, message);
+}
+
+async function updateAppMessage(body) {
+  if (!body || !['publish', 'delete'].includes(body.action)) {
+    throw new HttpError(400, 'Selecciona publicar o eliminar un mensaje.');
+  }
+
+  const { records, sha } = await getRegistrationRegistry();
+  if (body.action === 'publish') {
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const text = typeof body.body === 'string' ? body.body.trim() : '';
+    if (!title || title.length > 100 || !text || text.length > 1000) {
+      throw new HttpError(400, 'El título es obligatorio (máximo 100 caracteres) y el mensaje debe tener hasta 1000 caracteres.');
+    }
+    records.messages.unshift({
+      id: randomUUID(),
+      title,
+      body: text,
+      createdAt: new Date().toISOString()
+    });
+    records.messages = records.messages.slice(0, 30);
+    return saveRegistrationRegistry(records, sha, 'Publicar mensaje de LearnPNB');
+  }
+
+  const id = typeof body.id === 'string' ? body.id.trim() : '';
+  const remainingMessages = records.messages.filter(message => message.id !== id);
+  if (!id || remainingMessages.length === records.messages.length) {
+    throw new HttpError(404, 'El mensaje ya no existe.');
+  }
+  records.messages = remainingMessages;
+  return saveRegistrationRegistry(records, sha, 'Eliminar mensaje de LearnPNB');
+}
+
+async function readRecoveryCodes() {
+  let file;
+  try {
+    file = await readFile(join(ADMIN_DIR, 'dxcode.txt'), 'utf8');
+  } catch {
+    throw new HttpError(500, 'No se pudo leer admin-editor/dxcode.txt.');
+  }
+  const codes = file.split(/\r?\n/).map(code => code.trim()).filter(Boolean);
+  if (!codes.length || codes.some(code => !/^dx[A-Za-z0-9]{8}$/.test(code))) {
+    throw new HttpError(500, 'dxcode.txt no contiene códigos de recuperación válidos.');
+  }
+  return codes;
 }
 
 async function listFiles(type, ref = BRANCH) {
@@ -676,6 +869,15 @@ const server = http.createServer(async (request, response) => {
           : null;
         return sendJson(response, 200, { resources, nextNumber });
       }
+      if (url.pathname === '/api/registration-records') {
+        requireToken();
+        const { records } = await getRegistrationRegistry();
+        return sendJson(response, 200, { records });
+      }
+      if (url.pathname === '/api/recovery-codes') {
+        requireToken();
+        return sendJson(response, 200, { codes: await readRecoveryCodes() });
+      }
       throw new HttpError(404, 'No se encontró esa operación.');
     }
 
@@ -701,6 +903,14 @@ const server = http.createServer(async (request, response) => {
       if (url.pathname === '/api/save') {
         requireToken();
         return sendJson(response, 200, { saved: await saveResource(body) });
+      }
+      if (url.pathname === '/api/registration-decision') {
+        requireToken();
+        return sendJson(response, 200, { saved: await saveRegistrationDecision(body) });
+      }
+      if (url.pathname === '/api/app-message') {
+        requireToken();
+        return sendJson(response, 200, { saved: await updateAppMessage(body) });
       }
       if (url.pathname === '/api/delete') {
         requireToken();

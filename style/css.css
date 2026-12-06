@@ -6945,6 +6945,72 @@ body.promo-page .site-header .topbar {
   }
 }
 
+.app-announcement-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(82vh, 680px);
+  max-height: min(82dvh, 680px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+}
+
+.app-announcement-dialog::backdrop {
+  background: rgba(8, 24, 48, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.app-announcement-dialog[open] {
+  animation: ad-popup-appear 220ms ease-out both;
+}
+
+.app-announcement-card {
+  max-height: min(82vh, 680px);
+  max-height: min(82dvh, 680px);
+  padding: clamp(24px, 6vw, 40px);
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  background: var(--card-bg);
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+  cursor: pointer;
+}
+
+.app-announcement-label {
+  margin-bottom: 10px;
+  color: var(--accent-color);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-announcement-card h2 {
+  margin: 0 0 14px;
+  color: var(--text-main);
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+}
+
+.app-announcement-card > p:not(.app-announcement-label):not(.app-announcement-hint) {
+  margin-bottom: 0;
+  color: var(--text-main);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.app-announcement-hint {
+  margin: 24px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 .ad-popup {
   position: fixed;
   inset: auto 16px 16px auto;
@@ -7065,6 +7131,10 @@ body.promo-page .site-header .topbar {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-announcement-dialog[open] {
+    animation: none;
+  }
+
   .ad-popup[open] {
     animation: none;
   }

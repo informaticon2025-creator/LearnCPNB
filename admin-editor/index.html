@@ -40,7 +40,14 @@
       </div>
     </section>
 
-    <section class="panel editor-panel" aria-labelledby="editorTitle">
+    <nav class="admin-navigation" id="adminNavigation" role="tablist" aria-label="Secciones del editor" hidden>
+      <button class="admin-tab is-active" id="eventsTab" type="button" role="tab" aria-selected="true" aria-controls="eventsPanel" data-admin-panel="events">Eventos</button>
+      <button class="admin-tab" id="authenticationTab" type="button" role="tab" aria-selected="false" aria-controls="authenticationPanel" data-admin-panel="authentication">Autenticar</button>
+      <button class="admin-tab" id="messagesTab" type="button" role="tab" aria-selected="false" aria-controls="messagesPanel" data-admin-panel="messages">Mensajes</button>
+    </nav>
+
+    <section class="admin-view" id="eventsPanel" role="tabpanel" aria-labelledby="eventsTab" hidden>
+      <section class="panel editor-panel" aria-labelledby="editorTitle">
       <div class="panel-heading">
         <div>
           <p class="step">Box</p>
@@ -117,6 +124,102 @@
         <button class="button button-primary save-button" id="saveButton" type="button" disabled>Guardar y publicar</button>
       </div>
       <div class="status" id="statusOutput" role="status" aria-live="polite">Conecta GitHub para comenzar. Los índices de contenido se actualizan automáticamente al publicar.</div>
+      </section>
+    </section>
+
+    <section class="admin-view" id="authenticationPanel" role="tabpanel" aria-labelledby="authenticationTab" hidden>
+      <section class="panel account-panel" id="accountApprovalPanel" aria-labelledby="accountApprovalTitle">
+        <div class="panel-heading">
+          <div>
+            <p class="step">Cuentas</p>
+            <h2 id="accountApprovalTitle">Verificación de registros</h2>
+          </div>
+          <button class="button button-secondary" id="refreshAccountsButton" type="button" disabled>Actualizar</button>
+        </div>
+        <p class="help">Copia del correo recibido por EmailJS el correo y el teléfono venezolano (11 dígitos, comienza por 04).</p>
+        <div class="account-form">
+          <div>
+            <label for="accountEmailInput">Correo electrónico</label>
+            <input id="accountEmailInput" type="email" maxlength="254" autocomplete="off" required disabled>
+          </div>
+          <div>
+            <label for="accountPhoneInput">Teléfono</label>
+            <input id="accountPhoneInput" type="tel" maxlength="11" pattern="04[0-9]{9}" placeholder="04261234567" autocomplete="off" required disabled>
+          </div>
+        </div>
+        <div class="account-actions">
+          <button class="button button-primary" id="approveAccountButton" type="button" disabled>Subir cuenta / Aprobar</button>
+          <button class="button button-danger" id="denyAccountButton" type="button" disabled>Negar cuenta</button>
+        </div>
+        <p class="status" id="accountStatus" role="status" aria-live="polite">Conecta GitHub para administrar registros.</p>
+        <p class="help account-summary" id="accountSummary"></p>
+        <div class="account-list-section">
+          <h3>Cuentas aprobadas</h3>
+          <p class="field-help">Quitar una cuenta de esta lista no borra el perfil guardado en el dispositivo del usuario.</p>
+          <ul class="registration-list" id="approvedAccountsList"></ul>
+        </div>
+      </section>
+
+      <section class="panel recovery-panel" aria-labelledby="recoveryTitle">
+        <div class="panel-heading">
+          <div>
+            <p class="step">Recuperación</p>
+            <h2 id="recoveryTitle">Preparar correo con código</h2>
+          </div>
+        </div>
+        <p class="help">Selecciona un código de <code>dxcode.txt</code>. Se abrirá un borrador de correo para que lo revises y lo envíes manualmente.</p>
+        <div class="account-form">
+          <div>
+            <label for="recoveryEmailInput">Correo del usuario</label>
+            <input id="recoveryEmailInput" type="email" maxlength="254" autocomplete="off" required disabled>
+          </div>
+          <div>
+            <label for="recoveryCodeSelect">Código de recuperación</label>
+            <select id="recoveryCodeSelect" required disabled>
+              <option value="">Conecta GitHub para cargar códigos</option>
+            </select>
+          </div>
+        </div>
+        <div class="editor-field recovery-message-field">
+          <label for="recoveryMessagePreview">Mensaje del correo</label>
+          <textarea id="recoveryMessagePreview" rows="6" readonly placeholder="El mensaje aparecerá aquí." disabled></textarea>
+        </div>
+        <div class="account-actions">
+          <button class="button button-primary" id="prepareRecoveryEmailButton" type="button" disabled>Preparar correo</button>
+        </div>
+        <p class="status" id="recoveryStatus" role="status" aria-live="polite">Conecta GitHub para cargar los códigos.</p>
+      </section>
+    </section>
+
+    <section class="admin-view" id="messagesPanel" role="tabpanel" aria-labelledby="messagesTab" hidden>
+      <section class="panel messages-panel" aria-labelledby="messagesTitle">
+        <div class="panel-heading">
+          <div>
+            <p class="step">Novedades</p>
+            <h2 id="messagesTitle">Mensajes emergentes de la app</h2>
+          </div>
+          <button class="button button-secondary" id="refreshMessagesButton" type="button" disabled>Actualizar</button>
+        </div>
+        <p class="help">El aviso aparecerá centrado en la app y se cerrará al tocar cualquier parte de la ventana.</p>
+        <div class="editor-form">
+          <div class="editor-field">
+            <label for="messageTitleInput">Título</label>
+            <input id="messageTitleInput" type="text" maxlength="100" required disabled>
+          </div>
+          <div class="editor-field">
+            <label for="messageBodyInput">Mensaje</label>
+            <textarea id="messageBodyInput" maxlength="1000" rows="5" required disabled></textarea>
+          </div>
+          <div class="account-actions">
+            <button class="button button-primary" id="publishMessageButton" type="button" disabled>Publicar mensaje</button>
+          </div>
+        </div>
+        <p class="status" id="messagesStatus" role="status" aria-live="polite">Conecta GitHub para publicar novedades.</p>
+        <div class="account-list-section">
+          <h3>Mensajes publicados</h3>
+          <ul class="registration-list" id="publishedMessagesList"></ul>
+        </div>
+      </section>
     </section>
 
     <footer>Editor privado de esta computadora · Publicar</footer>

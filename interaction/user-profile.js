@@ -100,6 +100,7 @@
   const weeklyFeedbackNextAtStorageKey = 'learncpnb-weekly-feedback-next-at-v1';
   const weeklyFeedbackShownSessionKey = 'learncpnb-weekly-feedback-shown-session-v1';
   const passwordRecoveryStorageKey = 'learncpnb-password-recovery-request-v1';
+  const appMessageDismissalStorageKey = 'learncpnb-dismissed-app-messages-v1';
   const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
   const fontSizeStorageKey = 'learncpnb-font-size';
   const invertColorsStorageKey = 'learncpnb-invert-colors';
@@ -1498,6 +1499,73 @@
     };
   }
 
+  async function showAppAnnouncements() {
+    const dialog = document.getElementById('appAnnouncementDialog');
+    const title = document.getElementById('appAnnouncementTitle');
+    const body = document.getElementById('appAnnouncementBody');
+    if (!dialog || !title || !body || typeof dialog.showModal !== 'function') return;
+
+    try {
+      const response = await fetch(new URL('file/notRepeatUser.json', document.baseURI).href, {
+        cache: 'no-store'
+      });
+      if (!response.ok) {
+        throw new Error(`No se pudieron consultar las novedades (HTTP ${response.status}).`);
+      }
+      const registry = await response.json();
+      if (!registry || !Array.isArray(registry.messages)) return;
+
+      const savedDismissals = localStorage.getItem(appMessageDismissalStorageKey);
+      let dismissedIds = [];
+      if (savedDismissals) {
+        dismissedIds = JSON.parse(savedDismissals);
+        if (!Array.isArray(dismissedIds) || dismissedIds.some(id => typeof id !== 'string')) {
+          throw new Error('El registro de novedades descartadas no es válido.');
+        }
+      }
+      const dismissed = new Set(dismissedIds);
+      const queue = registry.messages.filter(message =>
+        message &&
+        typeof message.id === 'string' &&
+        typeof message.title === 'string' &&
+        typeof message.body === 'string' &&
+        message.title.trim() &&
+        message.body.trim() &&
+        !dismissed.has(message.id)
+      );
+      if (!queue.length) return;
+
+      let activeMessage = null;
+      const openNextMessage = () => {
+        activeMessage = queue.shift() || null;
+        if (!activeMessage) return;
+        title.textContent = activeMessage.title;
+        body.textContent = activeMessage.body;
+        dialog.showModal();
+      };
+      const dismissActiveMessage = () => {
+        if (!dialog.open || !activeMessage) return;
+        dismissed.add(activeMessage.id);
+        dismissedIds = [...dismissed].slice(-50);
+        try {
+          localStorage.setItem(appMessageDismissalStorageKey, JSON.stringify(dismissedIds));
+        } catch (error) {
+          console.error('No se pudo guardar que el mensaje fue descartado.', error);
+        }
+        dialog.close();
+      };
+      dialog.addEventListener('click', dismissActiveMessage);
+      dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        dismissActiveMessage();
+      });
+      dialog.addEventListener('close', openNextMessage);
+      openNextMessage();
+    } catch (error) {
+      console.error('No se pudieron mostrar las novedades de LearnPNB.', error);
+    }
+  }
+
   async function getRegistrationApprovalStatus(email, phone) {
     const registryUrl = new URL('file/notRepeatUser.json', document.baseURI);
     const response = await fetch(registryUrl.href, { cache: 'no-store' });
@@ -1511,36 +1579,47 @@
     } catch (error) {
       throw new Error('La lista de registros no contiene un JSON válido.', { cause: error });
     }
-    if (!registry || registry.version !== 1 || !Array.isArray(registry.users)) {
+    if (
+      !registry ||
+      registry.version !== 1 ||
+      !Array.isArray(registry.users) ||
+      (registry.denied !== undefined && !Array.isArray(registry.denied))
+    ) {
       throw new Error('La lista de registros no tiene el formato esperado.');
     }
 
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedPhone = normalizePhone(phone);
-    let partialMatch = false;
-    for (const user of registry.users) {
-      if (
-        !user ||
-        typeof user.email !== 'string' ||
-        typeof user.phone !== 'string'
-      ) {
-        throw new Error('La lista de registros contiene una entrada con formato inválido.');
+    const findMatch = records => {
+      let partialMatch = false;
+      for (const user of records) {
+        if (!user || typeof user.email !== 'string' || typeof user.phone !== 'string') {
+          throw new Error('La lista de registros contiene una entrada con formato inválido.');
+        }
+
+        const registeredEmail = user.email.trim().toLowerCase();
+        const registeredPhone = normalizePhone(user.phone);
+        if (!registeredEmail && !registeredPhone) continue;
+        if (!registeredEmail || !isValidPhone(user.phone)) {
+          throw new Error('La lista de registros contiene una entrada incompleta.');
+        }
+
+        const emailMatches = registeredEmail === normalizedEmail;
+        const phoneMatches = registeredPhone === normalizedPhone;
+        if (emailMatches && phoneMatches) return 'exact';
+        if (emailMatches || phoneMatches) partialMatch = true;
       }
 
-      const registeredEmail = user.email.trim().toLowerCase();
-      const registeredPhone = normalizePhone(user.phone);
-      if (!registeredEmail && !registeredPhone) continue;
-      if (!registeredEmail || !isValidPhone(user.phone)) {
-        throw new Error('La lista de registros contiene una entrada incompleta.');
-      }
+      return partialMatch ? 'conflict' : 'none';
+    };
 
-      const emailMatches = registeredEmail === normalizedEmail;
-      const phoneMatches = registeredPhone === normalizedPhone;
-      if (emailMatches && phoneMatches) return 'approved';
-      if (emailMatches || phoneMatches) partialMatch = true;
-    }
-
-    return partialMatch ? 'conflict' : 'pending';
+    const deniedMatch = findMatch(registry.denied || []);
+    if (deniedMatch === 'exact') return 'denied';
+    const approvedMatch = findMatch(registry.users);
+    if (approvedMatch === 'exact') return 'approved';
+    return deniedMatch === 'conflict' || approvedMatch === 'conflict'
+      ? 'conflict'
+      : 'pending';
   }
 
   function clearRegistrationApprovalTimers() {
@@ -1599,6 +1678,10 @@
     registrationApprovalCheckInProgress = true;
     try {
       const status = await getRegistrationApprovalStatus(approval.email, approval.phone);
+      if (status === 'denied') {
+        rejectRegistrationApproval();
+        return;
+      }
       if (status === 'approved') {
         completeRegistrationApproval();
         return;
@@ -1727,6 +1810,9 @@
         throw new Error('Escribe un teléfono de 11 dígitos que comience por 04 (ejemplo: 04261234567).');
       }
       const approvalStatus = await getRegistrationApprovalStatus(email, phone);
+      if (approvalStatus === 'denied') {
+        throw new Error('La cuenta fue negada por administración. Si crees que es un error, contacta con soporte.');
+      }
       if (approvalStatus === 'conflict') {
         throw new Error('El correo o el teléfono ya aparece en la lista con otros datos. Contacta a administración para corregirlo.');
       }
@@ -2336,6 +2422,7 @@
   });
   void syncStoredBackupFromLocalData();
   updateHeaderAvatarFromProfile();
+  void showAppAnnouncements();
   initializeSessionLock();
   scheduleWeeklyFeedbackPrompt();
 
