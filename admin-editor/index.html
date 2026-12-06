@@ -136,7 +136,7 @@
           </div>
           <button class="button button-secondary" id="refreshAccountsButton" type="button" disabled>Actualizar</button>
         </div>
-        <p class="help">Copia del correo recibido por EmailJS el correo y el teléfono venezolano (11 dígitos, comienza por 04).</p>
+        <p class="help">Pega el mensaje recibido por EmailJS para completar el correo y el teléfono venezolano (11 dígitos, comienza por 04).</p>
         <div class="account-form">
           <div>
             <label for="accountEmailInput">Correo electrónico</label>
@@ -148,6 +148,7 @@
           </div>
         </div>
         <div class="account-actions">
+          <button class="button button-secondary" id="pasteRegistrationMessageButton" type="button" disabled>Pegar mensaje</button>
           <button class="button button-primary" id="approveAccountButton" type="button" disabled>Subir cuenta / Aprobar</button>
           <button class="button button-danger" id="denyAccountButton" type="button" disabled>Negar cuenta</button>
         </div>
@@ -167,7 +168,7 @@
             <h2 id="recoveryTitle">Preparar correo con código</h2>
           </div>
         </div>
-        <p class="help">Selecciona un código de <code>dxcode.txt</code>. Se abrirá un borrador de correo para que lo revises y lo envíes manualmente.</p>
+        <p class="help">Selecciona un código de <code>dxcode.txt</code>. Se abrirá un borrador en Gmail con el destinatario y el mensaje listos para que los revises y envíes manualmente.</p>
         <div class="account-form">
           <div>
             <label for="recoveryEmailInput">Correo del usuario</label>
@@ -185,7 +186,7 @@
           <textarea id="recoveryMessagePreview" rows="6" readonly placeholder="El mensaje aparecerá aquí." disabled></textarea>
         </div>
         <div class="account-actions">
-          <button class="button button-primary" id="prepareRecoveryEmailButton" type="button" disabled>Preparar correo</button>
+          <button class="button button-primary" id="prepareRecoveryEmailButton" type="button" disabled>Preparar en Gmail</button>
         </div>
         <p class="status" id="recoveryStatus" role="status" aria-live="polite">Conecta GitHub para cargar los códigos.</p>
       </section>

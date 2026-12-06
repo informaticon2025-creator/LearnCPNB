@@ -11,6 +11,7 @@ const elements = {
   messagesPanel: document.getElementById('messagesPanel'),
   accountEmail: document.getElementById('accountEmailInput'),
   accountPhone: document.getElementById('accountPhoneInput'),
+  pasteRegistrationMessage: document.getElementById('pasteRegistrationMessageButton'),
   approveAccount: document.getElementById('approveAccountButton'),
   denyAccount: document.getElementById('denyAccountButton'),
   refreshAccounts: document.getElementById('refreshAccountsButton'),
@@ -247,6 +248,7 @@ function setConnected(value) {
   elements.navigation.hidden = !value;
   elements.accountEmail.disabled = !value;
   elements.accountPhone.disabled = !value;
+  elements.pasteRegistrationMessage.disabled = !value;
   elements.approveAccount.disabled = !value;
   elements.denyAccount.disabled = !value;
   elements.refreshAccounts.disabled = !value;
@@ -687,6 +689,39 @@ function renderPublishedMessages() {
   }
 }
 
+async function pasteRegistrationMessage() {
+  if (!connected) return;
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+    setAccountStatus('Este navegador no permite leer el portapapeles. Copia manualmente el correo y el teléfono.', 'error');
+    return;
+  }
+
+  elements.pasteRegistrationMessage.disabled = true;
+  setAccountStatus('Leyendo el mensaje del portapapeles...');
+  try {
+    const message = await navigator.clipboard.readText();
+    const email = message.match(/^\s*(?:Correo|Email)\s*:\s*([^\s]+)\s*$/im)?.[1];
+    const phone = message.match(/^\s*Tel[eé]fono\s*:\s*([+()\d\s-]+)\s*$/im)?.[1]?.replace(/\D/g, '');
+
+    if (!email || !phone) {
+      setAccountStatus('No se encontraron las líneas «Correo:» y «Teléfono:» en el mensaje. No se modificaron los campos.', 'error');
+      return;
+    }
+
+    elements.accountEmail.value = email.trim().toLowerCase();
+    elements.accountPhone.value = phone;
+    if (!elements.accountEmail.checkValidity() || !elements.accountPhone.checkValidity()) {
+      setAccountStatus('Se pegaron los datos, pero el correo o el teléfono no tiene un formato válido. Revísalos antes de continuar.', 'error');
+      return;
+    }
+    setAccountStatus('Correo y teléfono copiados del mensaje. Revisa los datos antes de aprobar o negar la cuenta.', 'success');
+  } catch (error) {
+    setAccountStatus(`No se pudo leer el portapapeles: ${error.message}`, 'error');
+  } finally {
+    elements.pasteRegistrationMessage.disabled = !connected;
+  }
+}
+
 async function loadRegistrationRecords() {
   if (!connected) return;
   elements.refreshAccounts.disabled = true;
@@ -822,14 +857,23 @@ function prepareRecoveryEmailDraft() {
     'Administración LearnPNB'
   ].join('\n');
   elements.recoveryMessage.value = body;
-  const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const gmailUrl = new URL('https://mail.google.com/mail/');
+  gmailUrl.search = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to: email,
+    su: subject,
+    body
+  }).toString();
   const link = document.createElement('a');
-  link.href = mailto;
+  link.href = gmailUrl.href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
   link.hidden = true;
   document.body.append(link);
   link.click();
   link.remove();
-  setRecoveryStatus('Borrador preparado en tu aplicación de correo. Revisa y envía el mensaje.', 'success');
+  setRecoveryStatus('Gmail se abrió con el borrador listo. Revisa el destinatario y el código antes de enviarlo.', 'success');
 }
 
 async function publishAppMessage() {
@@ -992,6 +1036,7 @@ for (const tab of elements.tabs) {
 elements.refresh.addEventListener('click', () => loadResources(currentResource?.path));
 elements.refreshAccounts.addEventListener('click', loadRegistrationRecords);
 elements.refreshMessages.addEventListener('click', loadRegistrationRecords);
+elements.pasteRegistrationMessage.addEventListener('click', () => void pasteRegistrationMessage());
 elements.approveAccount.addEventListener('click', () => void submitAccountDecision('approve'));
 elements.denyAccount.addEventListener('click', () => void submitAccountDecision('deny'));
 elements.prepareRecoveryEmail.addEventListener('click', prepareRecoveryEmailDraft);
