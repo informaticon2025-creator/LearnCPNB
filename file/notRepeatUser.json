@@ -7,12 +7,5 @@
     }
   ],
   "denied": [],
-  "messages": [
-    {
-      "id": "df57d000-9596-4d66-be38-69bdf9473fa5",
-      "title": "este mensaje es para el usuario destacado",
-      "body": "bienvenido a LearnPNB disfrura de la app y comentanos que tan buena fue tu experiencia",
-      "createdAt": "2026-12-06T21:52:04.909Z"
-    }
-  ]
+  "messages": []
 }
