@@ -3,11 +3,19 @@
   "users": [
     {
       "email": "denisonromero51@gmail.com",
-      "phone": "04261234567"
+      "phone": "04241234567"
     },
     {
       "email": "denisonromero52@gmail.com",
       "phone": "04264214126"
+    },
+    {
+      "email": "informaticon2025@gmail.com",
+      "phone": "04260987654"
+    },
+    {
+      "email": "infomal@gmail.com",
+      "phone": "04141234567"
     }
   ],
   "denied": [],
