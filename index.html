@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=159">
+  <link rel="stylesheet" href="style/css.css?v=160">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -333,7 +333,7 @@
           <div class="user-profile-identity">
             <p class="user-profile-eyebrow">PERFIL DE USUARIO</p>
             <h2 id="userProfileTitle">Crear cuenta local</h2>
-            <p id="userProfileAccountType">Cuenta local en este dispositivo</p>
+            <p id="userProfileAccountSummary">Cuenta local en este dispositivo</p>
           </div>
           <button class="user-profile-close" id="closeUserProfileButton" type="button" aria-label="Volver a la aplicación">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -342,7 +342,7 @@
           </button>
         </header>
 
-        <section class="user-profile-details" aria-labelledby="userProfileDetailsTitle">
+        <section class="user-profile-details" id="userProfileDetailsSection" aria-labelledby="userProfileDetailsTitle">
           <h3 id="userProfileDetailsTitle">Datos personales</h3>
           <div class="user-profile-fields-grid" id="userProfilePersonalFields">
             <label class="user-profile-field" for="userProfileFirstName">
@@ -357,23 +357,19 @@
               Correo electrónico
               <input id="userProfileEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
             </label>
-            <label class="user-profile-field user-profile-field-wide" for="userProfileUserType">
-              Tipo de usuario
-              <select id="userProfileUserType" name="userType" required>
-                <option value="" selected disabled>Selecciona una opción</option>
-                <option value="student">Estudiante</option>
-                <option value="active">Activo (Funcionario)</option>
-              </select>
+            <label class="user-profile-field user-profile-field-wide" for="userProfilePhone">
+              Teléfono
+              <input id="userProfilePhone" name="phone" type="tel" maxlength="11" pattern="04[0-9]{9}" placeholder="04261234567" autocomplete="tel" required>
             </label>
             <p class="user-profile-registration-note">
-              Estos datos se guardan en tu dispositivo. Al registrarte, se enviarán a administración tu nombre, apellido, correo y tipo de usuario.
+              Estos datos se guardan en tu dispositivo. Al registrarte, se enviarán a administración tu nombre, apellido, correo y teléfono. La comprobación usa una lista pública con los correos y teléfonos registrados.
             </p>
           </div>
           <dl class="user-profile-readonly-details" id="userProfileReadonlyDetails" hidden>
             <div><dt>Nombre</dt><dd id="userProfileReadonlyFirstName"></dd></div>
             <div><dt>Apellido</dt><dd id="userProfileReadonlyLastName"></dd></div>
             <div><dt>Correo electrónico</dt><dd id="userProfileReadonlyEmail"></dd></div>
-            <div><dt>Tipo de usuario</dt><dd id="userProfileReadonlyUserType"></dd></div>
+            <div><dt>Teléfono</dt><dd id="userProfileReadonlyPhone"></dd></div>
           </dl>
           <div class="user-profile-registration-fields" id="userProfileRegistrationFields" hidden>
             <div class="user-profile-registration-summary">
@@ -413,6 +409,13 @@
           </div>
         </section>
 
+        <section class="user-profile-approval" id="userProfileApproval" aria-labelledby="userProfileApprovalTitle" aria-live="polite" hidden>
+          <h3 id="userProfileApprovalTitle">Verificación de cuenta</h3>
+          <p id="userProfileApprovalMessage"></p>
+          <p class="user-profile-approval-countdown">Tiempo restante: <strong id="userProfileApprovalCountdown"></strong></p>
+          <button class="user-profile-submit" id="userProfileApprovalExitButton" type="button" hidden>Volver al inicio</button>
+        </section>
+
         <section class="user-profile-progress" id="userProfileProgressSection" aria-labelledby="userProfileProgressTitle">
           <h3 id="userProfileProgressTitle">Progreso y jerarquía</h3>
           <div class="user-profile-progress-summary">
@@ -443,7 +446,7 @@
 
         <p class="user-profile-status" id="userProfileStatus" role="status" aria-live="polite"></p>
 
-        <div class="user-profile-actions">
+        <div class="user-profile-actions" id="userProfileActions">
           <button class="user-profile-secondary-button" id="cancelUserProfileButton" type="button">Volver</button>
           <button class="user-profile-secondary-button" id="userProfilePreviousStepButton" type="button" hidden>Datos personales</button>
           <button class="user-profile-submit" id="userProfileNextStepButton" type="button" hidden>Continuar</button>
@@ -650,9 +653,9 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/register-sw.js"></script>
   <script src="interaction/news-media.js?v=3"></script>
   <script src="interaction/practice-lives.js"></script>
-  <script src="interaction/inter.js?v=46"></script>
+  <script src="interaction/inter.js?v=47"></script>
   <script src="interaction/emailjs.js?v=1"></script>
-  <script src="interaction/user-profile.js?v=30"></script>
+  <script src="interaction/user-profile.js?v=38"></script>
   <script>
 (function(orrx){
 var d = document,

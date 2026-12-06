@@ -1327,6 +1327,10 @@ html.color-inverted .session-lock-submit {
   margin-top: 20px;
 }
 
+.user-profile-view.is-registration .user-profile-actions[hidden] {
+  display: none !important;
+}
+
 .user-profile-view.is-registration .user-profile-actions > button {
   width: 100%;
   min-height: 48px;
@@ -1359,6 +1363,37 @@ html.color-inverted .session-lock-submit {
 
 .user-profile-view.is-registration .user-profile-status {
   margin-top: 12px;
+}
+
+.user-profile-approval {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px 0 0;
+  text-align: center;
+}
+
+.user-profile-approval[hidden] {
+  display: none !important;
+}
+
+.user-profile-approval h3,
+.user-profile-approval p {
+  margin: 0;
+}
+
+.user-profile-approval p {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.user-profile-approval-countdown strong {
+  color: var(--accent-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.user-profile-approval [hidden] {
+  display: none !important;
 }
 
 .user-profile-cover {

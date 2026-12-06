@@ -2728,6 +2728,7 @@ function showWelcomeDialog() {
     !welcomeDialog ||
     !welcomeClose ||
     appDesktopViewport.matches ||
+    document.querySelector('.session-lock-dialog[open]') ||
     (profileView && !profileView.hidden) ||
     new URLSearchParams(window.location.search).get('view') === 'profile' ||
     localStorage.getItem('learncpnbWelcomeSeen')

@@ -39,6 +39,7 @@
     firstName: document.getElementById('userProfileFirstName'),
     lastName: document.getElementById('userProfileLastName'),
     email: document.getElementById('userProfileEmail'),
+    phone: document.getElementById('userProfilePhone'),
     password: document.getElementById('userProfilePassword'),
     passwordConfirm: document.getElementById('userProfilePasswordConfirm'),
     passwordToggle: document.getElementById('userProfilePasswordToggle'),
@@ -46,16 +47,21 @@
     personalFields: document.getElementById('userProfilePersonalFields'),
     registrationFields: document.getElementById('userProfileRegistrationFields'),
     registrationSummary: document.getElementById('userProfileRegistrationSummary'),
+    detailsSection: document.getElementById('userProfileDetailsSection'),
+    approvalSection: document.getElementById('userProfileApproval'),
+    approvalMessage: document.getElementById('userProfileApprovalMessage'),
+    approvalCountdown: document.getElementById('userProfileApprovalCountdown'),
+    approvalExitButton: document.getElementById('userProfileApprovalExitButton'),
+    actions: document.getElementById('userProfileActions'),
     readonlyDetails: document.getElementById('userProfileReadonlyDetails'),
     readonlyFirstName: document.getElementById('userProfileReadonlyFirstName'),
     readonlyLastName: document.getElementById('userProfileReadonlyLastName'),
     readonlyEmail: document.getElementById('userProfileReadonlyEmail'),
-    readonlyUserType: document.getElementById('userProfileReadonlyUserType'),
-    userType: document.getElementById('userProfileUserType'),
+    readonlyPhone: document.getElementById('userProfileReadonlyPhone'),
     detailsTitle: document.getElementById('userProfileDetailsTitle'),
     eyebrow: document.querySelector('#userProfileView .user-profile-eyebrow'),
     title: document.getElementById('userProfileTitle'),
-    accountType: document.getElementById('userProfileAccountType'),
+    accountSummary: document.getElementById('userProfileAccountSummary'),
     submitButton: document.getElementById('userProfileSubmitButton'),
     nextStepButton: document.getElementById('userProfileNextStepButton'),
     previousStepButton: document.getElementById('userProfilePreviousStepButton'),
@@ -83,6 +89,9 @@
   const profileStorageKey = 'learncpnb-user-profile-v1';
   const backupStorageKey = 'learncpnb-profile-backup-json-v1';
   const registrationEmailPendingStorageKey = 'learncpnb-registration-email-pending-v1';
+  const registrationApprovalStorageKey = 'learncpnb-registration-approval-v1';
+  const registrationApprovalDuration = 24 * 60 * 60 * 1000;
+  const registrationApprovalPollInterval = 10 * 1000;
   const profileHistoryStorageKey = 'learncpnb-profile-history-pending-v1';
   const profileHistoryFileName = 'historial.json';
   const sessionUnlockedStorageKey = 'learncpnb-session-unlocked-v1';
@@ -140,6 +149,7 @@
   let sessionLockHeading = null;
   let sessionLockStatus = null;
   let sessionLockLoginForm = null;
+  let sessionLockRegisterButton = null;
   let sessionRecoveryForm = null;
   let sessionRecoveryNote = null;
   let sessionRecoveryEmailLabel = null;
@@ -160,6 +170,9 @@
   let sessionLastPointerMoveAt = 0;
   let sessionActivityTrackingInstalled = false;
   let sessionLocked = false;
+  let registrationApprovalCountdownTimer = null;
+  let registrationApprovalPollTimer = null;
+  let registrationApprovalCheckInProgress = false;
 
   function setStatus(message, kind = '') {
     if (!elements.status) return;
@@ -178,6 +191,14 @@
         /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value));
   }
 
+  function normalizePhone(value) {
+    return typeof value === 'string' ? value.replace(/\D/g, '') : '';
+  }
+
+  function isValidPhone(value) {
+    return /^04\d{9}$/.test(normalizePhone(value));
+  }
+
   function validateProfile(profile) {
     const credential = profile && profile.credential;
     if (
@@ -193,9 +214,9 @@
       typeof profile.email !== 'string' ||
       profile.email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email) ||
-      (profile.accountType !== undefined &&
-        profile.accountType !== '' &&
-        !['student', 'active'].includes(profile.accountType)) ||
+      (profile.phone !== undefined &&
+        profile.phone !== '' &&
+        !isValidPhone(profile.phone)) ||
       !isAvatarDataUrl(profile.avatarDataUrl) ||
       !credential ||
       credential.algorithm !== passwordAlgorithm ||
@@ -213,7 +234,7 @@
       firstName: profile.firstName.trim(),
       lastName: profile.lastName.trim(),
       email: profile.email.trim().toLowerCase(),
-      accountType: ['student', 'active'].includes(profile.accountType) ? profile.accountType : '',
+      phone: normalizePhone(profile.phone),
       avatarDataUrl: profile.avatarDataUrl,
       credential: {
         algorithm: credential.algorithm,
@@ -234,12 +255,6 @@
       throw new Error('No se pudo leer el perfil guardado como JSON.', { cause: error });
     }
     return validateProfile(profile);
-  }
-
-  function getUserTypeLabel(value) {
-    if (value === 'student') return 'Estudiante';
-    if (value === 'active') return 'Activo (Funcionario)';
-    return 'No especificado';
   }
 
   function encodeBase64(bytes) {
@@ -364,6 +379,12 @@
     forgotPasswordButton.className = 'session-lock-link';
     forgotPasswordButton.type = 'button';
     forgotPasswordButton.textContent = 'Olvidé mi contraseña';
+    sessionLockRegisterButton = document.createElement('button');
+    sessionLockRegisterButton.className = 'session-lock-link';
+    sessionLockRegisterButton.type = 'button';
+    sessionLockRegisterButton.textContent = 'Crear cuenta';
+    sessionLockRegisterButton.hidden = true;
+    sessionLockRegisterButton.addEventListener('click', openRegistrationFromLogin);
 
     sessionLockLoginForm.append(
       emailLabel,
@@ -371,6 +392,7 @@
       passwordLabel,
       sessionLockPasswordInput,
       forgotPasswordButton,
+      sessionLockRegisterButton,
       sessionLockStatus,
       loginSubmit
     );
@@ -494,7 +516,9 @@
       sessionRecoveryForm.hidden = true;
       sessionLockLoginForm.hidden = false;
       sessionLockHeading.textContent = 'Iniciar sesión';
-      sessionLockDescription.textContent = 'Bloqueado, ingresa lo requerido. Ingresa tu correo y contraseña para continuar.';
+      sessionLockDescription.textContent = sessionLockRegisterButton && !sessionLockRegisterButton.hidden
+        ? 'Inicia sesión con tu correo y contraseña. Si aún no tienes una cuenta, puedes registrarte.'
+        : 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
       sessionLockEmailInput.focus();
     });
 
@@ -515,9 +539,19 @@
     sessionLockStatus.classList.remove('is-success');
     sessionLockStatus.textContent = 'Verificando contraseña...';
     let focusEmail = false;
+    let focusRegister = false;
     try {
+      if (readRegistrationApproval()) {
+        sessionLockStatus.textContent = 'Tu cuenta todavía está pendiente de aprobación.';
+        return;
+      }
       const profile = readProfile();
-      if (!profile || email !== profile.email) {
+      if (!profile) {
+        focusRegister = true;
+        sessionLockStatus.textContent = 'No hay una cuenta guardada en este dispositivo. Selecciona «Crear cuenta» para registrarte.';
+        return;
+      }
+      if (email !== profile.email) {
         focusEmail = true;
         sessionLockStatus.textContent = 'El correo no coincide con el que usaste al registrarte.';
         return;
@@ -540,7 +574,11 @@
     } finally {
       submit.disabled = false;
       if (sessionLocked) {
-        (focusEmail ? sessionLockEmailInput : sessionLockPasswordInput).focus();
+        if (focusRegister && sessionLockRegisterButton && !sessionLockRegisterButton.hidden) {
+          sessionLockRegisterButton.focus();
+        } else {
+          (focusEmail ? sessionLockEmailInput : sessionLockPasswordInput).focus();
+        }
       }
     }
   }
@@ -754,11 +792,14 @@
     sessionLockPasswordInput.focus();
   }
 
-  function showSessionLock(message = '') {
+  function showSessionLock(message = '', allowRegistration = false) {
     if (!sessionLockDialog) sessionLockDialog = createSessionLockDialog();
     sessionLockLoginForm.hidden = false;
     sessionRecoveryForm.hidden = true;
-    sessionLockDescription.textContent = 'Bloqueado, ingresa lo requerido. Ingresa tu correo y contraseña para continuar.';
+    sessionLockDescription.textContent = allowRegistration
+      ? 'Inicia sesión con tu correo y contraseña. Si aún no tienes una cuenta, puedes registrarte.'
+      : 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
+    sessionLockRegisterButton.hidden = !allowRegistration;
     sessionLockEmailInput.value = '';
     sessionLockPasswordInput.value = '';
     sessionLockStatus.textContent = message;
@@ -768,6 +809,24 @@
     sessionRecoveryStage = 'request';
     if (!sessionLockDialog.open) sessionLockDialog.showModal();
     sessionLockEmailInput.focus();
+  }
+
+  function openRegistrationFromLogin() {
+    if (!sessionLockRegisterButton || sessionLockRegisterButton.hidden) return;
+    try {
+      if (readProfile()) {
+        sessionLockRegisterButton.hidden = true;
+        sessionLockStatus.textContent = 'Ya existe una cuenta guardada en este dispositivo. Inicia sesión con ella.';
+        return;
+      }
+      sessionLockStatus.textContent = '';
+      if (sessionLockDialog && sessionLockDialog.open) sessionLockDialog.close();
+      populateForm();
+      navigateProfile('open');
+      elements.firstName.focus();
+    } catch (error) {
+      sessionLockStatus.textContent = `No se pudo abrir el registro: ${error.message}`;
+    }
   }
 
   function lockSession() {
@@ -857,18 +916,36 @@
 
   function initializeSessionLock() {
     let profile = null;
+    let approval = null;
     try {
+      approval = readRegistrationApproval();
       profile = readProfile();
     } catch (error) {
       console.error(error);
-      if (localStorage.getItem(profileStorageKey)) {
-        installSessionActivityTracking();
-        sessionLocked = true;
-        showSessionLock('No se pudo leer el perfil guardado. La contraseña no puede verificarse hasta corregir el perfil.');
-      }
+      const hasProfile = Boolean(localStorage.getItem(profileStorageKey));
+      installSessionActivityTracking();
+      sessionLocked = true;
+      showSessionLock(
+        `No se pudo cargar el estado de la cuenta: ${error.message}`,
+        !hasProfile
+      );
       return;
     }
-    if (!profile) return;
+    if (approval && profile) {
+      sessionLocked = true;
+      installSessionActivityTracking();
+      showRegistrationApproval(approval);
+      return;
+    }
+    if (approval && !profile) {
+      localStorage.removeItem(registrationApprovalStorageKey);
+    }
+    if (!profile) {
+      sessionLocked = true;
+      installSessionActivityTracking();
+      showSessionLock('', true);
+      return;
+    }
     installSessionActivityTracking();
     const isUnlocked = sessionStorage.getItem(sessionUnlockedStorageKey) === 'true';
     const lastActivityAt = Number(sessionStorage.getItem(sessionLastActivityStorageKey));
@@ -1285,6 +1362,12 @@
 
   function populateForm() {
     pendingAvatarDataUrl = '';
+    profileView.classList.remove('is-registration');
+    elements.detailsSection.hidden = false;
+    elements.approvalSection.hidden = true;
+    elements.approvalCountdown.parentElement.hidden = false;
+    elements.approvalExitButton.hidden = true;
+    elements.actions.hidden = false;
     elements.password.value = '';
     elements.passwordConfirm.value = '';
     [elements.passwordToggle, elements.passwordConfirmToggle].forEach(button => {
@@ -1303,17 +1386,17 @@
     elements.firstName.value = profile ? profile.firstName : '';
     elements.lastName.value = profile ? profile.lastName : '';
     elements.email.value = profile ? profile.email : '';
-    elements.userType.value = profile ? profile.accountType : '';
+    elements.phone.value = profile ? profile.phone : '';
     elements.readonlyFirstName.textContent = profile ? profile.firstName : '';
     elements.readonlyLastName.textContent = profile ? profile.lastName : '';
     elements.readonlyEmail.textContent = profile ? profile.email : '';
-    elements.readonlyUserType.textContent = profile ? getUserTypeLabel(profile.accountType) : '';
+    elements.readonlyPhone.textContent = profile ? profile.phone : '';
     elements.eyebrow.textContent = profile ? 'PERFIL DE USUARIO' : 'CREA TU CUENTA';
     elements.title.textContent = profile
       ? `${profile.firstName} ${profile.lastName}`
       : 'Crear cuenta';
-    elements.accountType.textContent = profile
-      ? `${getUserTypeLabel(profile.accountType)} · ${profile.email}`
+    elements.accountSummary.textContent = profile
+      ? [profile.email, profile.phone].filter(Boolean).join(' · ')
       : 'Registra tus datos para comenzar.';
     elements.registrationSummary.textContent = '';
     setRegistrationStep(profile ? 0 : 1, Boolean(profile));
@@ -1369,7 +1452,6 @@
   }
 
   function createRegistrationEmailParams(profile) {
-    const userType = getUserTypeLabel(profile.accountType);
     return {
       article_title: 'Nuevo registro de usuario LearnPNB',
       article_url: new URL('index.html', document.baseURI).href,
@@ -1379,11 +1461,212 @@
         `Nombre: ${profile.firstName}`,
         `Apellido: ${profile.lastName}`,
         `Correo: ${profile.email}`,
-        `Tipo de usuario: ${userType}`,
+        `Teléfono: ${profile.phone}`,
         `Fecha de registro: ${new Date().toLocaleString('es-VE')}`,
         'No se incluyó ninguna contraseña ni credencial.'
       ].join('\n')
     };
+  }
+
+  function readRegistrationApproval() {
+    const saved = localStorage.getItem(registrationApprovalStorageKey);
+    if (!saved) return null;
+
+    let approval;
+    try {
+      approval = JSON.parse(saved);
+    } catch (error) {
+      throw new Error('El estado de verificación de la cuenta está dañado.', { cause: error });
+    }
+    if (
+      !approval ||
+      typeof approval.email !== 'string' ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(approval.email) ||
+      !isValidPhone(approval.phone) ||
+      !Number.isFinite(approval.submittedAt) ||
+      !Number.isFinite(approval.expiresAt) ||
+      approval.expiresAt <= approval.submittedAt
+    ) {
+      throw new Error('El estado de verificación de la cuenta no tiene un formato válido.');
+    }
+
+    return {
+      email: approval.email.trim().toLowerCase(),
+      phone: normalizePhone(approval.phone),
+      submittedAt: approval.submittedAt,
+      expiresAt: approval.expiresAt
+    };
+  }
+
+  async function getRegistrationApprovalStatus(email, phone) {
+    const registryUrl = new URL('file/notRepeatUser.json', document.baseURI);
+    const response = await fetch(registryUrl.href, { cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`No se pudo consultar la lista de registros (HTTP ${response.status}).`);
+    }
+
+    let registry;
+    try {
+      registry = await response.json();
+    } catch (error) {
+      throw new Error('La lista de registros no contiene un JSON válido.', { cause: error });
+    }
+    if (!registry || registry.version !== 1 || !Array.isArray(registry.users)) {
+      throw new Error('La lista de registros no tiene el formato esperado.');
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPhone = normalizePhone(phone);
+    let partialMatch = false;
+    for (const user of registry.users) {
+      if (
+        !user ||
+        typeof user.email !== 'string' ||
+        typeof user.phone !== 'string'
+      ) {
+        throw new Error('La lista de registros contiene una entrada con formato inválido.');
+      }
+
+      const registeredEmail = user.email.trim().toLowerCase();
+      const registeredPhone = normalizePhone(user.phone);
+      if (!registeredEmail && !registeredPhone) continue;
+      if (!registeredEmail || !isValidPhone(user.phone)) {
+        throw new Error('La lista de registros contiene una entrada incompleta.');
+      }
+
+      const emailMatches = registeredEmail === normalizedEmail;
+      const phoneMatches = registeredPhone === normalizedPhone;
+      if (emailMatches && phoneMatches) return 'approved';
+      if (emailMatches || phoneMatches) partialMatch = true;
+    }
+
+    return partialMatch ? 'conflict' : 'pending';
+  }
+
+  function clearRegistrationApprovalTimers() {
+    if (registrationApprovalCountdownTimer !== null) {
+      window.clearInterval(registrationApprovalCountdownTimer);
+      registrationApprovalCountdownTimer = null;
+    }
+    if (registrationApprovalPollTimer !== null) {
+      window.clearInterval(registrationApprovalPollTimer);
+      registrationApprovalPollTimer = null;
+    }
+  }
+
+  function updateRegistrationApprovalCountdown(approval) {
+    const remaining = Math.max(0, approval.expiresAt - Date.now());
+    const totalSeconds = Math.ceil(remaining / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    elements.approvalCountdown.textContent = [hours, minutes, seconds]
+      .map(value => String(value).padStart(2, '0'))
+      .join(':');
+  }
+
+  function showRegistrationApproval(approval) {
+    populateForm();
+    profileView.classList.add('is-registration');
+    elements.detailsSection.hidden = true;
+    elements.approvalSection.hidden = false;
+    elements.approvalMessage.textContent =
+      'Enviamos tus datos a administración por EmailJS. Espera hasta 24 horas mientras agregamos tu correo y teléfono al JSON. Si los agregamos antes, tu cuenta se abrirá automáticamente; si vence el plazo sin aprobación, será negada.';
+    elements.approvalCountdown.parentElement.hidden = false;
+    elements.approvalExitButton.hidden = true;
+    elements.progressSection.hidden = true;
+    elements.preferencesSection.hidden = true;
+    elements.actions.hidden = true;
+    elements.title.textContent = 'Verificación de cuenta';
+    elements.accountSummary.textContent = 'Solicitud enviada a administración.';
+    navigateProfile('open');
+
+    clearRegistrationApprovalTimers();
+    updateRegistrationApprovalCountdown(approval);
+    registrationApprovalCountdownTimer = window.setInterval(
+      () => updateRegistrationApprovalCountdown(approval),
+      1000
+    );
+    registrationApprovalPollTimer = window.setInterval(
+      () => void pollRegistrationApproval(approval),
+      registrationApprovalPollInterval
+    );
+    void pollRegistrationApproval(approval);
+  }
+
+  async function pollRegistrationApproval(approval) {
+    if (registrationApprovalCheckInProgress) return;
+    registrationApprovalCheckInProgress = true;
+    try {
+      const status = await getRegistrationApprovalStatus(approval.email, approval.phone);
+      if (status === 'approved') {
+        completeRegistrationApproval();
+        return;
+      }
+      if (Date.now() >= approval.expiresAt) {
+        rejectRegistrationApproval();
+        return;
+      }
+      elements.approvalMessage.textContent = status === 'conflict'
+        ? 'El correo y el teléfono aún no coinciden con los datos de verificación. Administración debe agregarlos correctamente al JSON.'
+        : 'Enviamos tus datos a administración por EmailJS. Espera hasta 24 horas mientras agregamos tu correo y teléfono al JSON. Si los agregamos antes, tu cuenta se abrirá automáticamente; si vence el plazo sin aprobación, será negada.';
+    } catch (error) {
+      console.error('No se pudo consultar la aprobación del registro.', error);
+      elements.approvalMessage.textContent =
+        `No se pudo consultar la lista de verificación. Se volverá a intentar automáticamente: ${error.message}`;
+    } finally {
+      registrationApprovalCheckInProgress = false;
+    }
+  }
+
+  function completeRegistrationApproval() {
+    localStorage.removeItem(registrationApprovalStorageKey);
+    clearRegistrationApprovalTimers();
+    elements.approvalSection.hidden = true;
+    elements.approvalExitButton.hidden = true;
+    elements.approvalCountdown.parentElement.hidden = false;
+    elements.detailsSection.hidden = false;
+    elements.actions.hidden = false;
+    profileView.classList.remove('is-registration');
+    populateForm();
+    try {
+      recordProfileHistoryEvent('account_created');
+    } catch (error) {
+      console.error('No se pudo registrar la aprobación de la cuenta.', error);
+    }
+    startAuthenticatedSession();
+    navigateProfile('close');
+    void syncStoredBackupFromLocalData();
+  }
+
+  function rejectRegistrationApproval() {
+    clearRegistrationApprovalTimers();
+    localStorage.removeItem(registrationApprovalStorageKey);
+    localStorage.removeItem(profileStorageKey);
+    renderHeaderAvatar('');
+    elements.detailsSection.hidden = true;
+    elements.approvalSection.hidden = false;
+    elements.approvalMessage.textContent = 'Tu cuenta LearnPNB ha sido negada.';
+    elements.approvalCountdown.parentElement.hidden = true;
+    elements.approvalExitButton.hidden = false;
+    elements.progressSection.hidden = true;
+    elements.preferencesSection.hidden = true;
+    elements.actions.hidden = true;
+    elements.title.textContent = 'Solicitud no aprobada';
+    elements.accountSummary.textContent = '';
+    profileView.classList.add('is-registration');
+  }
+
+  function returnToLoginAfterDenial() {
+    elements.approvalSection.hidden = true;
+    elements.approvalExitButton.hidden = true;
+    elements.approvalCountdown.parentElement.hidden = false;
+    elements.detailsSection.hidden = false;
+    elements.actions.hidden = false;
+    profileView.classList.remove('is-registration');
+    navigateProfile('close');
+    sessionLocked = true;
+    showSessionLock('Tu cuenta LearnPNB ha sido negada.', true);
   }
 
   async function flushRegistrationEmailNotification() {
@@ -1424,15 +1707,15 @@
 
   async function registerLocalAccount() {
     let accountSaved = false;
+    let registrationEmailAttempted = false;
     let registrationEmailSent = false;
-    let registrationEmailWarning = '';
     elements.submitButton.disabled = true;
     try {
       if (readProfile()) throw new Error('Ya existe una cuenta local en este dispositivo.');
       const firstName = elements.firstName.value.trim();
       const lastName = elements.lastName.value.trim();
       const email = elements.email.value.trim().toLowerCase();
-      const accountType = elements.userType.value;
+      const phone = elements.phone.value.trim();
       const password = elements.password.value;
       if (!firstName || firstName.length > 40 || !lastName || lastName.length > 40) {
         throw new Error('Escribe un nombre y un apellido de hasta 40 caracteres.');
@@ -1440,8 +1723,12 @@
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         throw new Error('Escribe un correo electrónico válido.');
       }
-      if (!['student', 'active'].includes(accountType)) {
-        throw new Error('Selecciona si eres estudiante o funcionario activo.');
+      if (!isValidPhone(phone)) {
+        throw new Error('Escribe un teléfono de 11 dígitos que comience por 04 (ejemplo: 04261234567).');
+      }
+      const approvalStatus = await getRegistrationApprovalStatus(email, phone);
+      if (approvalStatus === 'conflict') {
+        throw new Error('El correo o el teléfono ya aparece en la lista con otros datos. Contacta a administración para corregirlo.');
       }
       if (password.length < 8 || password.length > 128) {
         throw new Error('La contraseña debe tener entre 8 y 128 caracteres.');
@@ -1453,7 +1740,8 @@
         throw new Error('Este navegador no permite crear una contraseña local segura. Usa HTTPS o un navegador actualizado.');
       }
 
-      const directorySelection = supportsDirectoryPicker()
+      const isAlreadyApproved = approvalStatus === 'approved';
+      const directorySelection = isAlreadyApproved && supportsDirectoryPicker()
         ? startDirectorySelection()
         : null;
 
@@ -1462,7 +1750,7 @@
         firstName,
         lastName,
         email,
-        accountType,
+        phone,
         avatarDataUrl: pendingAvatarDataUrl,
         credential
       });
@@ -1471,39 +1759,57 @@
         invertColors: elements.invertColors.checked
       };
       const backup = collectBackupData(profile, preferences);
-      localStorage.setItem(profileStorageKey, JSON.stringify(profile));
-      applyPreferences(preferences.invertColors, preferences.fontSize);
-      localStorage.setItem(backupStorageKey, JSON.stringify(backup));
-      accountSaved = true;
-      try {
-        recordProfileHistoryEvent('account_created');
-      } catch (historyError) {
-        console.error('No se pudo registrar la creación de la cuenta.', historyError);
-      }
-      elements.password.value = '';
-      elements.passwordConfirm.value = '';
-      setStatus('Cuenta guardada. Enviando aviso de registro...', 'success');
-      let registrationNotificationQueued = false;
-      try {
+      if (!isAlreadyApproved) {
+        registrationEmailAttempted = true;
         localStorage.setItem(
           registrationEmailPendingStorageKey,
           JSON.stringify(createRegistrationEmailParams(profile))
         );
-        registrationNotificationQueued = true;
         registrationEmailSent = await flushRegistrationEmailNotification();
-      } catch (emailError) {
-        console.error('No se pudo enviar el aviso de nuevo registro.', emailError);
-        registrationEmailWarning = registrationNotificationQueued
-          ? ' El aviso de registro no se pudo enviar; se reintentará cuando vuelvas a abrir el perfil.'
-          : ' No se pudo guardar ni enviar el aviso de registro por correo.';
       }
-      startAuthenticatedSession();
-      populateForm();
 
-      syncNotice = 'Cuenta y respaldo JSON guardados localmente.';
+      const now = Date.now();
+      const approval = isAlreadyApproved
+        ? null
+        : {
+            email: profile.email,
+            phone: profile.phone,
+            submittedAt: now,
+            expiresAt: now + registrationApprovalDuration
+          };
+      let profileSaved = false;
+      try {
+        if (approval) {
+          localStorage.setItem(registrationApprovalStorageKey, JSON.stringify(approval));
+        }
+        localStorage.setItem(profileStorageKey, JSON.stringify(profile));
+        profileSaved = true;
+        applyPreferences(preferences.invertColors, preferences.fontSize);
+        if (isAlreadyApproved) {
+          localStorage.setItem(backupStorageKey, JSON.stringify(backup));
+        }
+        accountSaved = true;
+      } catch (storageError) {
+        if (profileSaved) localStorage.removeItem(profileStorageKey);
+        if (approval) localStorage.removeItem(registrationApprovalStorageKey);
+        throw storageError;
+      }
+
+      elements.password.value = '';
+      elements.passwordConfirm.value = '';
+      populateForm();
+      if (approval) {
+        showRegistrationApproval(approval);
+      } else {
+        completeRegistrationApproval();
+      }
+
+      syncNotice = approval
+        ? 'Solicitud enviada por correo. Espera la verificación de administración.'
+        : 'Cuenta aprobada y respaldo JSON guardado localmente.';
       let backupStatusKind = 'success';
       let backupFileWritten = false;
-      if (directorySelection) {
+      if (isAlreadyApproved && directorySelection) {
         const directoryResult = await directorySelection;
         if (directoryResult.error) {
           console.error(directoryResult.error);
@@ -1529,7 +1835,7 @@
             backupStatusKind = 'error';
           }
         }
-      } else if (backupDirectoryHandle) {
+      } else if (isAlreadyApproved && backupDirectoryHandle) {
         try {
           await writeBackupFile(backupDirectoryHandle, false, backup);
           backupFileWritten = true;
@@ -1546,24 +1852,23 @@
           syncNotice = `Cuenta guardada localmente, pero no se pudo escribir LearnPNB/perfil.json: ${backupError.message}`;
           backupStatusKind = 'error';
         }
-      } else {
+      } else if (isAlreadyApproved) {
         syncNotice = 'Cuenta y respaldo local guardados. Este navegador no permite crear la carpeta LearnPNB; usa un navegador compatible en un contexto seguro (HTTPS o localhost).';
         backupStatusKind = 'error';
       }
-      if (backupDirectoryPersistenceError && backupDirectoryHandle && backupFileWritten) {
+      if (isAlreadyApproved && backupDirectoryPersistenceError && backupDirectoryHandle && backupFileWritten) {
         syncNotice += ' El navegador no pudo recordar la carpeta y volverá a pedir permiso después.';
         backupStatusKind = 'error';
       }
-      setStatus(
-        `${syncNotice}${registrationEmailWarning}${registrationEmailSent ? ' El aviso de registro se envió por correo.' : ''}`,
-        registrationEmailWarning ? 'error' : backupStatusKind
-      );
+      setStatus(`${syncNotice}${registrationEmailSent ? ' EmailJS recibió los datos.' : ''}`, backupStatusKind);
     } catch (error) {
       if (error.name === 'AbortError') {
         setStatus('Registro cancelado; no se guardó la cuenta.');
       } else {
         setStatus(
-          `${accountSaved ? 'La cuenta quedó guardada localmente, pero falló el respaldo' : 'No se pudo crear la cuenta'}: ${error.message}`,
+          registrationEmailAttempted && !accountSaved
+            ? `No se pudo enviar la solicitud por correo; no se inició el plazo de verificación: ${error.message}`
+            : `${accountSaved ? 'La cuenta quedó guardada localmente, pero falló el respaldo' : 'No se pudo crear la cuenta'}: ${error.message}`,
           'error'
         );
       }
@@ -1896,6 +2201,7 @@
 
   async function syncStoredBackupFromLocalData() {
     try {
+      if (localStorage.getItem(registrationApprovalStorageKey)) return;
       const profile = readProfile();
       if (!profile) return;
       const backup = collectBackupData(profile);
@@ -1921,6 +2227,7 @@
 
   function updateLocalBackupFromStoredData() {
     try {
+      if (localStorage.getItem(registrationApprovalStorageKey)) return;
       const profile = readProfile();
       if (!profile) return;
       const backup = collectBackupData(profile);
@@ -2034,18 +2341,6 @@
 
   if (!hasProfileUi) return;
 
-  window.addEventListener('learncpnb:app-ready', () => {
-    if (!profileView.hidden) return;
-    try {
-      if (readProfile()) return;
-      populateForm();
-      navigateProfile('open');
-      elements.firstName.focus();
-    } catch (error) {
-      setStatus(`No se pudo preparar el registro: ${error.message}`, 'error');
-    }
-  });
-
   openButton.addEventListener('click', () => {
     populateForm();
     navigateProfile('open');
@@ -2066,13 +2361,15 @@
     void handleFormSubmit();
   });
 
+  elements.approvalExitButton.addEventListener('click', returnToLoginAfterDenial);
+
   elements.nextStepButton.addEventListener('click', () => {
     const personalInputs = elements.personalFields.querySelectorAll('input, select');
     for (const input of personalInputs) {
       if (!input.reportValidity()) return;
     }
     elements.registrationSummary.textContent =
-      `${elements.firstName.value.trim()} ${elements.lastName.value.trim()} · ${elements.email.value.trim()} · ${getUserTypeLabel(elements.userType.value)}`;
+      `${elements.firstName.value.trim()} ${elements.lastName.value.trim()} · ${elements.email.value.trim()} · ${elements.phone.value.trim()}`;
     setRegistrationStep(2);
     elements.password.focus();
   });

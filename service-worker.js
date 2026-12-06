@@ -1,4 +1,4 @@
-const CACHE_NAME = 'learncpnb-v222';
+const CACHE_NAME = 'learncpnb-v230';
 const APP_SHELL = [
   'index.html?v=163',
   'page/news.html?v=117',
@@ -15,11 +15,11 @@ const APP_SHELL = [
   'file/guias/guia_index.json',
   'file/news/new_index.json',
   'assets/cpnb-emblem.png',
-  'style/css.css?v=159',
+  'style/css.css?v=160',
   'style/desktop-notice.css?v=2',
   'interaction/practice-lives.js',
-  'interaction/inter.js?v=46',
-  'interaction/user-profile.js?v=30',
+  'interaction/inter.js?v=47',
+  'interaction/user-profile.js?v=38',
   'interaction/desktop-notice.js?v=3',
   'interaction/news-media.js?v=3',
   'interaction/news-detail.js?v=2',
@@ -84,6 +84,11 @@ self.addEventListener('fetch', event => {
         return caches.match(new URL('page/offline.html', appRoot).href);
       })
     );
+    return;
+  }
+
+  if (requestUrl.pathname.endsWith('/file/notRepeatUser.json')) {
+    event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
     return;
   }
 
