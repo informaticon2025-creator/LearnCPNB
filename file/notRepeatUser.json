@@ -1,11 +1,6 @@
 {
   "version": 1,
-  "users": [
-    {
-      "email": "informaticon2025@gmail.com",
-      "phone": "04260987654"
-    }
-  ],
+  "users": [],
   "denied": [],
   "messages": []
 }
