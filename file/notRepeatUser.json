@@ -1,6 +1,11 @@
 {
   "version": 1,
-  "users": [],
+  "users": [
+    {
+      "email": "moises.britolo14@gmail.com",
+      "phone": "04149027706"
+    }
+  ],
   "denied": [],
   "messages": []
 }
