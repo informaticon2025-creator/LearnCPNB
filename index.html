@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=161">
+  <link rel="stylesheet" href="style/css.css?v=165">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -305,10 +305,9 @@
           <p class="loading-kicker">APRENDE FUNCIONARIO</p>
           <p class="loading-title">LearnPNB</p>
         </div>
-        <div class="user-profile-cover" aria-hidden="true"></div>
         <header class="user-profile-header">
           <div class="user-profile-avatar-stack">
-            <button class="user-profile-avatar" id="userProfileAvatarButton" type="button" aria-label="Cambiar foto de perfil" aria-controls="userProfileImageInput">
+            <button class="user-profile-avatar" id="userProfileAvatarButton" type="button" aria-label="Subir o cambiar foto de perfil" aria-controls="userProfileImageInput">
               <svg id="userProfileAvatarPlaceholder" class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <circle cx="12" cy="8" r="4"></circle>
                 <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
@@ -321,6 +320,7 @@
                 </svg>
               </span>
             </button>
+            <span class="user-profile-avatar-action">Subir o cambiar foto</span>
             <div class="user-profile-current-rank" id="userProfileCurrentRank" hidden>
               <span class="user-profile-rank-insignia user-profile-current-rank-insignia" id="userProfileCurrentRankInsignia"></span>
               <div>
@@ -331,7 +331,6 @@
           </div>
           <input id="userProfileImageInput" type="file" accept="image/*" hidden>
           <div class="user-profile-identity">
-            <p class="user-profile-eyebrow">PERFIL DE USUARIO</p>
             <h2 id="userProfileTitle">Crear cuenta local</h2>
             <p id="userProfileAccountSummary">Cuenta local en este dispositivo</p>
           </div>
@@ -345,38 +344,42 @@
         <section class="user-profile-details" id="userProfileDetailsSection" aria-labelledby="userProfileDetailsTitle">
           <h3 id="userProfileDetailsTitle">Datos personales</h3>
           <div class="user-profile-fields-grid" id="userProfilePersonalFields">
-            <label class="user-profile-field" for="userProfileFirstName">
-              Nombre
-              <input id="userProfileFirstName" name="firstName" type="text" maxlength="40" autocomplete="given-name" required>
-            </label>
-            <label class="user-profile-field" for="userProfileLastName">
-              Apellido
-              <input id="userProfileLastName" name="lastName" type="text" maxlength="40" autocomplete="family-name" required>
-            </label>
             <label class="user-profile-field user-profile-field-wide" for="userProfileEmail">
               Correo electrónico
               <input id="userProfileEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
             </label>
-            <label class="user-profile-field user-profile-field-wide" for="userProfilePhone">
-              Teléfono
-              <input id="userProfilePhone" name="phone" type="tel" maxlength="11" pattern="04[0-9]{9}" placeholder="04261234567" autocomplete="tel" required>
-            </label>
             <p class="user-profile-registration-note">
-              Estos datos se guardan en tu dispositivo. Al registrarte, se enviarán a administración tu nombre, apellido, correo y teléfono. La comprobación usa una lista pública con los correos y teléfonos registrados.
+              Solo usaremos tu correo para comunicarnos contigo sobre novedades. Puedes usar la aplicación sin crear una cuenta.
             </p>
           </div>
-          <dl class="user-profile-readonly-details" id="userProfileReadonlyDetails" hidden>
-            <div><dt>Nombre</dt><dd id="userProfileReadonlyFirstName"></dd></div>
-            <div><dt>Apellido</dt><dd id="userProfileReadonlyLastName"></dd></div>
-            <div><dt>Correo electrónico</dt><dd id="userProfileReadonlyEmail"></dd></div>
-            <div><dt>Teléfono</dt><dd id="userProfileReadonlyPhone"></dd></div>
-          </dl>
-          <div class="user-profile-registration-fields" id="userProfileRegistrationFields" hidden>
-            <div class="user-profile-registration-summary">
-              <span>Cuenta para</span>
-              <strong id="userProfileRegistrationSummary"></strong>
+          <div class="user-profile-readonly-details" id="userProfileReadonlyDetails" hidden>
+            <div><span>Correo electrónico</span><strong id="userProfileReadonlyEmail"></strong></div>
+            <label class="user-profile-field" for="userProfileUsername">
+              Nombre de usuario
+              <input id="userProfileUsername" name="username" type="text" maxlength="30" autocomplete="nickname" placeholder="Elige cómo quieres aparecer">
+            </label>
+            <p class="user-profile-registration-note" id="userProfileRegistrationNote">Puedes añadir una foto y un nombre de usuario. El nombre de usuario también se compartirá con administración por correo.</p>
+          </div>
+          <button class="user-profile-secondary-button" id="userProfileSecurityButton" type="button" hidden>Seguridad: configurar contraseña</button>
+          <dialog class="user-profile-security-dialog" id="userProfileSecurityDialog" aria-labelledby="userProfileSecurityTitle">
+            <div class="user-profile-security-summary">
+              <span>Protege tu perfil con una contraseña</span>
             </div>
-            <h3>Crear contraseña</h3>
+            <h3 id="userProfileSecurityTitle">Seguridad de la cuenta</h3>
+            <div class="user-profile-security-identity">
+              <label class="user-profile-field" for="userProfileFirstName">
+                Nombre
+                <input id="userProfileFirstName" name="firstName" type="text" maxlength="40" autocomplete="given-name">
+              </label>
+              <label class="user-profile-field" for="userProfileLastName">
+                Apellido
+                <input id="userProfileLastName" name="lastName" type="text" maxlength="40" autocomplete="family-name">
+              </label>
+              <label class="user-profile-field user-profile-field-wide" for="userProfilePhone">
+                Teléfono
+                <input id="userProfilePhone" name="phone" type="tel" maxlength="11" pattern="04[0-9]{9}" placeholder="04261234567" autocomplete="tel">
+              </label>
+            </div>
             <div class="user-profile-password-fields">
               <div class="user-profile-field">
                 <label for="userProfilePassword">Contraseña</label>
@@ -405,8 +408,11 @@
                 </span>
               </div>
             </div>
+            <p class="user-profile-security-status" id="userProfileSecurityStatus" role="status" aria-live="polite"></p>
             <p>La contraseña se guarda como verificador local, nunca en texto plano. Esta cuenta no sincroniza datos con un servidor.</p>
-          </div>
+            <button class="user-profile-submit" id="userProfileSaveSecurityButton" type="submit">Guardar y bloquear con contraseña</button>
+            <button class="user-profile-secondary-button" id="userProfileCancelSecurityButton" type="button">Cancelar</button>
+          </dialog>
         </section>
 
         <section class="user-profile-approval" id="userProfileApproval" aria-labelledby="userProfileApprovalTitle" aria-live="polite" hidden>
@@ -431,6 +437,25 @@
 
         <section class="user-profile-preferences" id="userProfilePreferencesSection" aria-labelledby="userProfilePreferencesTitle">
           <h3 id="userProfilePreferencesTitle">Tema y lectura</h3>
+          <label class="user-profile-field" for="userProfileTheme">Tema de color
+            <select id="userProfileTheme">
+              <option value="blue">Azul clásico</option>
+              <option value="green">Verde</option>
+              <option value="violet">Violeta</option>
+            </select>
+          </label>
+          <label class="user-profile-field" for="userProfileFontFamily">Tipo de letra
+            <select id="userProfileFontFamily">
+              <option value="arial">Arial</option>
+              <option value="verdana">Verdana</option>
+              <option value="tahoma">Tahoma</option>
+              <option value="trebuchet">Trebuchet MS</option>
+              <option value="georgia">Georgia</option>
+              <option value="times">Times New Roman</option>
+              <option value="courier">Courier New</option>
+              <option value="system">Sistema</option>
+            </select>
+          </label>
           <label class="settings-toggle" for="userProfileInvertColors">
             <span>Invertir colores</span>
             <input id="userProfileInvertColors" type="checkbox">
@@ -448,8 +473,6 @@
 
         <div class="user-profile-actions" id="userProfileActions">
           <button class="user-profile-secondary-button" id="cancelUserProfileButton" type="button">Volver</button>
-          <button class="user-profile-secondary-button" id="userProfilePreviousStepButton" type="button" hidden>Datos personales</button>
-          <button class="user-profile-submit" id="userProfileNextStepButton" type="button" hidden>Continuar</button>
           <button class="user-profile-submit" id="userProfileSubmitButton" type="submit">Crear cuenta</button>
         </div>
       </form>
@@ -562,7 +585,7 @@
 
   <dialog class="info-dialog" id="settingsDialog" aria-labelledby="settingsDialogTitle">
     <div class="info-dialog-content">
-      <h2 id="settingsDialogTitle">Ajustes de lectura</h2>
+      <h2 id="settingsDialogTitle">Apariencia y lectura</h2>
       <div class="settings-control">
         <div class="settings-font-heading">
           <label for="fontSizeSetting">Tamaño de fuente</label>
@@ -571,6 +594,27 @@
         <input id="fontSizeSetting" type="range" min="14" max="22" step="1" value="16">
         <div class="settings-range-labels" aria-hidden="true"><span>Pequeña</span><span>Grande</span></div>
       </div>
+      <label class="settings-control settings-select-control" for="appThemeSetting">
+        <span>Tema de color</span>
+        <select id="appThemeSetting">
+          <option value="blue">Azul clásico</option>
+          <option value="green">Verde</option>
+          <option value="violet">Violeta</option>
+        </select>
+      </label>
+      <label class="settings-control settings-select-control" for="fontFamilySetting">
+        <span>Tipo de letra</span>
+        <select id="fontFamilySetting">
+          <option value="arial">Arial</option>
+          <option value="verdana">Verdana</option>
+          <option value="tahoma">Tahoma</option>
+          <option value="trebuchet">Trebuchet MS</option>
+          <option value="georgia">Georgia</option>
+          <option value="times">Times New Roman</option>
+          <option value="courier">Courier New</option>
+          <option value="system">Sistema</option>
+        </select>
+      </label>
       <label class="settings-toggle" for="invertColorsSetting">
         <span>Invertir colores</span>
         <input id="invertColorsSetting" type="checkbox">
@@ -662,9 +706,9 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/register-sw.js"></script>
   <script src="interaction/news-media.js?v=3"></script>
   <script src="interaction/practice-lives.js"></script>
-  <script src="interaction/inter.js?v=47"></script>
+  <script src="interaction/inter.js?v=48"></script>
   <script src="interaction/emailjs.js?v=1"></script>
-  <script src="interaction/user-profile.js?v=40"></script>
+  <script src="interaction/user-profile.js?v=44"></script>
   <script>
 (function(orrx){
 var d = document,

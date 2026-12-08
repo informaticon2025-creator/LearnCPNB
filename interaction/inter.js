@@ -2906,8 +2906,14 @@ const settingsDialogClose = document.getElementById('settingsDialogClose');
 const fontSizeSetting = document.getElementById('fontSizeSetting');
 const fontSizeValue = document.getElementById('fontSizeValue');
 const invertColorsSetting = document.getElementById('invertColorsSetting');
+const appThemeSetting = document.getElementById('appThemeSetting');
+const fontFamilySetting = document.getElementById('fontFamilySetting');
 const fontSizeStorageKey = 'learncpnb-font-size';
 const invertColorsStorageKey = 'learncpnb-invert-colors';
+const themeStorageKey = 'learncpnb-app-theme';
+const fontFamilyStorageKey = 'learncpnb-font-family';
+const validThemes = new Set(['blue', 'green', 'violet']);
+const validFontFamilies = new Set(['arial', 'verdana', 'tahoma', 'trebuchet', 'georgia', 'times', 'courier', 'system']);
 const storedFontSize = Number(localStorage.getItem(fontSizeStorageKey));
 const initialFontSize = Number.isInteger(storedFontSize) && storedFontSize >= 14 && storedFontSize <= 22
   ? storedFontSize
@@ -2919,12 +2925,28 @@ function updateFontSize(fontSize) {
   fontSizeValue.value = `${fontSize} px`;
 }
 
+function updateAppTheme(theme) {
+  const selectedTheme = validThemes.has(theme) ? theme : 'blue';
+  document.documentElement.dataset.appTheme = selectedTheme;
+  appThemeSetting.value = selectedTheme;
+}
+
+function updateFontFamily(fontFamily) {
+  const selectedFont = validFontFamilies.has(fontFamily) ? fontFamily : 'arial';
+  document.documentElement.dataset.appFont = selectedFont;
+  fontFamilySetting.value = selectedFont;
+}
+
 updateFontSize(initialFontSize);
+updateAppTheme(localStorage.getItem(themeStorageKey));
+updateFontFamily(localStorage.getItem(fontFamilyStorageKey));
 invertColorsSetting.checked = localStorage.getItem(invertColorsStorageKey) === 'true';
 document.documentElement.classList.toggle('color-inverted', invertColorsSetting.checked);
 updatePracticeLivesIndicator();
 window.addEventListener('storage', event => {
   if (event.key === practiceLivesStorageKey) updatePracticeLivesIndicator();
+  if (event.key === themeStorageKey) updateAppTheme(event.newValue);
+  if (event.key === fontFamilyStorageKey) updateFontFamily(event.newValue);
 });
 
 fontSizeSetting.addEventListener('input', () => {
@@ -2940,6 +2962,18 @@ fontSizeSetting.addEventListener('change', () => {
 invertColorsSetting.addEventListener('change', () => {
   document.documentElement.classList.toggle('color-inverted', invertColorsSetting.checked);
   localStorage.setItem(invertColorsStorageKey, String(invertColorsSetting.checked));
+  window.dispatchEvent(new Event('learncpnb:user-data-updated'));
+});
+
+appThemeSetting.addEventListener('change', () => {
+  updateAppTheme(appThemeSetting.value);
+  localStorage.setItem(themeStorageKey, appThemeSetting.value);
+  window.dispatchEvent(new Event('learncpnb:user-data-updated'));
+});
+
+fontFamilySetting.addEventListener('change', () => {
+  updateFontFamily(fontFamilySetting.value);
+  localStorage.setItem(fontFamilyStorageKey, fontFamilySetting.value);
   window.dispatchEvent(new Event('learncpnb:user-data-updated'));
 });
 
