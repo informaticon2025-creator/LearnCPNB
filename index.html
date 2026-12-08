@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=165">
+  <link rel="stylesheet" href="style/css.css?v=166">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -341,6 +341,19 @@
           </button>
         </header>
 
+        <section class="user-profile-progress" id="userProfileProgressSection" aria-labelledby="userProfileProgressTitle">
+          <h3 id="userProfileProgressTitle">Progreso y jerarquía</h3>
+          <div class="user-profile-progress-summary">
+            <div><span>Prácticas completadas</span><strong id="userProfileCompletedCount">0</strong></div>
+            <div><span>Puntos estrella</span><strong id="userProfilePointsCount">0</strong></div>
+          </div>
+          <p class="user-profile-rank-progress-copy" id="userProfileRankProgressText"></p>
+          <div class="user-profile-rank-progress" id="userProfileRankProgress" role="progressbar"
+            aria-label="Progreso para el siguiente rango" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="userProfileRankProgressFill"></span>
+          </div>
+        </section>
+
         <section class="user-profile-details" id="userProfileDetailsSection" aria-labelledby="userProfileDetailsTitle">
           <h3 id="userProfileDetailsTitle">Datos personales</h3>
           <div class="user-profile-fields-grid" id="userProfilePersonalFields">
@@ -419,20 +432,7 @@
           <h3 id="userProfileApprovalTitle">Verificación de cuenta</h3>
           <p id="userProfileApprovalMessage"></p>
           <p class="user-profile-approval-countdown">Tiempo restante: <strong id="userProfileApprovalCountdown"></strong></p>
-          <button class="user-profile-submit" id="userProfileApprovalExitButton" type="button" hidden>Volver al inicio</button>
-        </section>
-
-        <section class="user-profile-progress" id="userProfileProgressSection" aria-labelledby="userProfileProgressTitle">
-          <h3 id="userProfileProgressTitle">Progreso y jerarquía</h3>
-          <div class="user-profile-progress-summary">
-            <div><span>Prácticas completadas</span><strong id="userProfileCompletedCount">0</strong></div>
-            <div><span>Puntos estrella</span><strong id="userProfilePointsCount">0</strong></div>
-          </div>
-          <p class="user-profile-rank-progress-copy" id="userProfileRankProgressText"></p>
-          <div class="user-profile-rank-progress" id="userProfileRankProgress" role="progressbar"
-            aria-label="Progreso para el siguiente rango" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <span id="userProfileRankProgressFill"></span>
-          </div>
+          <button class="user-profile-submit" id="userProfileApprovalContinueButton" type="button" hidden>Seguir</button>
         </section>
 
         <section class="user-profile-preferences" id="userProfilePreferencesSection" aria-labelledby="userProfilePreferencesTitle">
@@ -708,7 +708,7 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/practice-lives.js"></script>
   <script src="interaction/inter.js?v=48"></script>
   <script src="interaction/emailjs.js?v=1"></script>
-  <script src="interaction/user-profile.js?v=44"></script>
+  <script src="interaction/user-profile.js?v=46"></script>
   <script>
 (function(orrx){
 var d = document,

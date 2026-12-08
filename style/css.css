@@ -1275,9 +1275,10 @@ html.color-inverted .session-lock-submit {
 
 .user-profile-content {
   display: grid;
-  width: min(100%, 1100px);
+  width: 100%;
+  max-width: none;
   gap: 14px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .user-profile-view.is-registration .user-profile-content {
@@ -1454,12 +1455,12 @@ html.color-inverted .session-lock-submit {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 12px;
-  width: auto;
+  width: 100%;
   max-width: none;
   padding: 30px 28px;
   border: 1px solid var(--border-color);
   border-radius: 18px;
-  margin: 0 22px;
+  margin: 0;
   background: var(--card-bg);
   box-shadow: 0 8px 24px rgba(18, 59, 112, 0.12);
   text-align: center;
@@ -1474,8 +1475,8 @@ html.color-inverted .session-lock-submit {
 .user-profile-avatar {
   position: relative;
   display: grid;
-  width: 116px;
-  height: 116px;
+  width: 136px;
+  height: 136px;
   overflow: hidden;
   place-items: center;
   padding: 0;
@@ -1835,6 +1836,10 @@ html.color-inverted .session-lock-submit {
   font: inherit;
 }
 
+.user-profile-field input[readonly] {
+  background: var(--badge-bg);
+}
+
 .user-profile-progress,
 .user-profile-preferences {
   display: grid;
@@ -2006,12 +2011,12 @@ html.color-inverted #userProfileView {
   .user-profile-header {
     gap: 10px;
     padding: 26px 16px;
-    margin: 0 10px;
+    margin: 0;
   }
 
   .user-profile-avatar {
-    width: 100px;
-    height: 100px;
+    width: 120px;
+    height: 120px;
   }
 
   .user-profile-header h2 {
@@ -2032,7 +2037,7 @@ html.color-inverted #userProfileView {
   .user-profile-progress,
   .user-profile-preferences {
     padding: 15px;
-    margin: 0 10px;
+    margin: 0;
   }
 
   .user-profile-actions > button {

@@ -55,7 +55,7 @@
     approvalSection: document.getElementById('userProfileApproval'),
     approvalMessage: document.getElementById('userProfileApprovalMessage'),
     approvalCountdown: document.getElementById('userProfileApprovalCountdown'),
-    approvalExitButton: document.getElementById('userProfileApprovalExitButton'),
+    approvalContinueButton: document.getElementById('userProfileApprovalContinueButton'),
     actions: document.getElementById('userProfileActions'),
     readonlyDetails: document.getElementById('userProfileReadonlyDetails'),
     readonlyEmail: document.getElementById('userProfileReadonlyEmail'),
@@ -181,6 +181,7 @@
   let registrationApprovalCountdownTimer = null;
   let registrationApprovalPollTimer = null;
   let registrationApprovalCheckInProgress = false;
+  let registrationDeniedActive = false;
   let registrationStateWarning = '';
   let registrationDetailsActive = false;
   let securitySetupActive = false;
@@ -998,7 +999,21 @@
       sessionStorage.removeItem(sessionUnlockedStorageKey);
       sessionStorage.removeItem(sessionLastActivityStorageKey);
       sessionLocked = hasProfileUi;
-      if (!hasProfileUi) return;
+      if (!hasProfileUi) {
+        if (approval) {
+          if (approval.denied) {
+            const appUrl = new URL('index.html', document.baseURI);
+            window.location.replace(appUrl.href);
+            return;
+          }
+          registrationApprovalPollTimer = window.setInterval(
+            () => void pollRegistrationApproval(approval),
+            registrationApprovalPollInterval
+          );
+          void pollRegistrationApproval(approval);
+        }
+        return;
+      }
       if (approval) {
         showRegistrationApproval(approval);
       } else {
@@ -1089,6 +1104,7 @@
     elements.personalFields.hidden = true;
     elements.readonlyDetails.hidden = false;
     elements.username.disabled = false;
+    elements.username.readOnly = false;
     elements.username.required = true;
     elements.registrationNote.textContent = 'Sube una foto y elige el nombre de usuario que verá administración al revisar tu solicitud.';
     elements.securityButton.hidden = true;
@@ -1514,7 +1530,7 @@
     elements.detailsSection.hidden = false;
     elements.approvalSection.hidden = true;
     elements.approvalCountdown.parentElement.hidden = false;
-    elements.approvalExitButton.hidden = true;
+    elements.approvalContinueButton.hidden = true;
     elements.actions.hidden = false;
     elements.password.value = '';
     elements.passwordConfirm.value = '';
@@ -1535,6 +1551,7 @@
     elements.lastName.value = profile ? profile.lastName : '';
     elements.email.value = profile ? profile.email : '';
     elements.username.value = profile ? profile.username : '';
+    elements.username.readOnly = Boolean(profile && profile.username);
     elements.username.required = false;
     elements.phone.value = profile ? profile.phone : '';
     elements.readonlyEmail.textContent = profile ? profile.email : '';
@@ -1544,7 +1561,9 @@
     elements.accountSummary.textContent = profile
       ? [profile.username, profile.email].filter(Boolean).join(' · ')
       : 'Registra tu correo para recibir novedades.';
-    elements.registrationNote.textContent = 'Puedes añadir una foto y un nombre de usuario. El nombre de usuario también se compartirá con administración por correo.';
+    elements.registrationNote.textContent = profile && profile.username
+      ? 'El nombre de usuario queda fijo después de guardarlo y ya no se puede editar.'
+      : 'Puedes añadir una foto y un nombre de usuario. El nombre de usuario también se compartirá con administración por correo.';
     setRegistrationStep(profile ? 0 : 1, Boolean(profile));
     setSecuritySetupMode(false, Boolean(profile), Boolean(profile && profile.credential));
     elements.submitButton.textContent = profile ? 'Guardar perfil' : 'Crear cuenta';
@@ -1598,9 +1617,13 @@
   function saveLocally() {
     const existingProfile = readProfile();
     if (!existingProfile) throw new Error('Primero debes crear una cuenta local.');
+    const username = elements.username.value.trim();
+    if (existingProfile.username && username !== existingProfile.username) {
+      throw new Error('El nombre de usuario ya no se puede cambiar después de guardarlo.');
+    }
     const profile = validateProfile({
       ...existingProfile,
-      username: elements.username.value,
+      username,
       avatarDataUrl: pendingAvatarDataUrl
     });
     const preferences = {
@@ -1611,6 +1634,7 @@
     };
     const backup = collectBackupData(profile, preferences);
     localStorage.setItem(profileStorageKey, JSON.stringify(profile));
+    elements.username.readOnly = Boolean(profile.username);
     applyPreferences(preferences.invertColors, preferences.fontSize, preferences.theme, preferences.fontFamily);
     localStorage.setItem(backupStorageKey, JSON.stringify(backup));
     return backup;
@@ -1649,7 +1673,9 @@
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(approval.email) ||
       !Number.isFinite(approval.submittedAt) ||
       !Number.isFinite(approval.expiresAt) ||
-      approval.expiresAt <= approval.submittedAt
+      approval.expiresAt <= approval.submittedAt ||
+      (approval.denied !== undefined && typeof approval.denied !== 'boolean') ||
+      (approval.denialReason !== undefined && !['admin', 'expired'].includes(approval.denialReason))
     ) {
       throw new Error('El estado de verificación de la cuenta no tiene un formato válido.');
     }
@@ -1657,7 +1683,9 @@
     return {
       email: approval.email.trim().toLowerCase(),
       submittedAt: approval.submittedAt,
-      expiresAt: approval.expiresAt
+      expiresAt: approval.expiresAt,
+      denied: approval.denied === true,
+      denialReason: approval.denialReason || ''
     };
   }
 
@@ -1854,28 +1882,36 @@
   }
 
   function showRegistrationApproval(approval, retryNotification = true) {
+    registrationDeniedActive = approval.denied;
     populateForm();
     profileView.classList.add('is-registration');
     profileView.classList.remove('is-registration-details');
     elements.detailsSection.hidden = true;
     elements.approvalSection.hidden = false;
-    elements.approvalMessage.textContent =
-      'Tu registro está pendiente de verificación. Espera hasta 24 horas; al aprobarse, podrás entrar automáticamente.';
-    elements.approvalCountdown.parentElement.hidden = false;
-    elements.approvalExitButton.hidden = true;
+    elements.approvalMessage.textContent = approval.denied
+      ? approval.denialReason === 'expired'
+        ? 'El plazo de verificación venció sin aprobación. El acceso está bloqueado; administración aún puede aprobar tu solicitud.'
+        : 'Tu solicitud fue rechazada por administración. El acceso está bloqueado.'
+      : 'Tu registro está pendiente de verificación. Espera hasta 24 horas; al aprobarse, podrás entrar automáticamente.';
+    elements.approvalCountdown.parentElement.hidden = approval.denied;
+    elements.approvalContinueButton.hidden = approval.denied;
     elements.progressSection.hidden = true;
     elements.preferencesSection.hidden = true;
     elements.actions.hidden = true;
-    elements.title.textContent = 'Verificación de cuenta';
-    elements.accountSummary.textContent = 'Solicitud pendiente de revisión.';
+    elements.title.textContent = approval.denied ? 'Solicitud no aprobada' : 'Verificación de cuenta';
+    elements.accountSummary.textContent = approval.denied
+      ? approval.email
+      : 'Solicitud pendiente de revisión.';
     navigateProfile('open');
 
     clearRegistrationApprovalTimers();
-    updateRegistrationApprovalCountdown(approval);
-    registrationApprovalCountdownTimer = window.setInterval(
-      () => updateRegistrationApprovalCountdown(approval),
-      1000
-    );
+    if (!approval.denied) {
+      updateRegistrationApprovalCountdown(approval);
+      registrationApprovalCountdownTimer = window.setInterval(
+        () => updateRegistrationApprovalCountdown(approval),
+        1000
+      );
+    }
     registrationApprovalPollTimer = window.setInterval(
       () => void pollRegistrationApproval(approval),
       registrationApprovalPollInterval
@@ -1889,28 +1925,33 @@
     registrationApprovalCheckInProgress = true;
     try {
       const status = await getRegistrationApprovalStatus(approval.email);
-      if (status === 'denied') {
-        rejectRegistrationApproval();
-        return;
-      }
       if (status === 'approved') {
         completeRegistrationApproval();
         return;
       }
-      if (Date.now() >= approval.expiresAt) {
-        rejectRegistrationApproval();
+      if (status === 'denied') {
+        rejectRegistrationApproval(approval, false);
         return;
       }
-      elements.approvalMessage.textContent =
-        'Tu registro está pendiente de verificación. Espera hasta 24 horas; al aprobarse, podrás entrar automáticamente.';
+      if (registrationDeniedActive || approval.denied) return;
+      if (Date.now() >= approval.expiresAt) {
+        rejectRegistrationApproval(approval, true);
+        return;
+      }
+      if (hasProfileUi) {
+        elements.approvalMessage.textContent =
+          'Tu registro está pendiente de verificación. Espera hasta 24 horas; al aprobarse, podrás entrar automáticamente.';
+      }
     } catch (error) {
       console.error('No se pudo consultar la aprobación del registro.', error);
       if (Date.now() >= approval.expiresAt) {
-        rejectRegistrationApproval();
+        rejectRegistrationApproval(approval, true);
         return;
       }
-      elements.approvalMessage.textContent =
-        `No se pudo consultar la lista de verificación. Se volverá a intentar automáticamente: ${error.message}`;
+      if (hasProfileUi && !registrationDeniedActive) {
+        elements.approvalMessage.textContent =
+          `No se pudo consultar la lista de verificación. Se volverá a intentar automáticamente: ${error.message}`;
+      }
     } finally {
       registrationApprovalCheckInProgress = false;
     }
@@ -1920,54 +1961,70 @@
     localStorage.removeItem(registrationApprovalStorageKey);
     localStorage.removeItem(registrationDraftStorageKey);
     clearRegistrationApprovalTimers();
-    elements.approvalSection.hidden = true;
-    elements.approvalExitButton.hidden = true;
-    elements.approvalCountdown.parentElement.hidden = false;
-    elements.detailsSection.hidden = false;
-    elements.actions.hidden = false;
-    profileView.classList.remove('is-registration');
-    populateForm();
+    registrationDeniedActive = false;
     try {
       recordProfileHistoryEvent('account_created');
     } catch (error) {
       console.error('No se pudo registrar la aprobación de la cuenta.', error);
     }
     startAuthenticatedSession();
-    navigateProfile('close');
+    if (hasProfileUi) {
+      elements.approvalSection.hidden = true;
+      elements.approvalContinueButton.hidden = true;
+      elements.approvalCountdown.parentElement.hidden = false;
+      elements.detailsSection.hidden = false;
+      elements.actions.hidden = false;
+      profileView.classList.remove('is-registration');
+      populateForm();
+      navigateProfile('close');
+      if (typeof window.showWelcomeDialog === 'function') window.showWelcomeDialog();
+    } else {
+      updateHeaderAvatarFromProfile();
+    }
     void syncStoredBackupFromLocalData();
   }
 
-  function rejectRegistrationApproval() {
-    clearRegistrationApprovalTimers();
-    localStorage.removeItem(registrationApprovalStorageKey);
-    localStorage.removeItem(registrationDraftStorageKey);
-    localStorage.removeItem(registrationEmailPendingStorageKey);
-    localStorage.removeItem(profileStorageKey);
-    renderHeaderAvatar('');
+  function rejectRegistrationApproval(approval, expired) {
+    if (registrationDeniedActive) return;
+    approval = {
+      ...approval,
+      denied: true,
+      denialReason: expired ? 'expired' : 'admin'
+    };
+    try {
+      localStorage.setItem(registrationApprovalStorageKey, JSON.stringify(approval));
+    } catch (error) {
+      console.error('No se pudo guardar el bloqueo de la solicitud denegada.', error);
+    }
+    registrationDeniedActive = true;
+    if (registrationApprovalCountdownTimer !== null) {
+      window.clearInterval(registrationApprovalCountdownTimer);
+      registrationApprovalCountdownTimer = null;
+    }
+    sessionLocked = true;
+    sessionStorage.removeItem(sessionUnlockedStorageKey);
+    sessionStorage.removeItem(sessionLastActivityStorageKey);
+    if (!hasProfileUi) {
+      const appUrl = new URL('index.html', document.baseURI);
+      window.location.replace(appUrl.href);
+      return;
+    }
+    populateForm();
+    profileView.classList.add('is-registration');
+    profileView.classList.remove('is-registration-details');
     elements.detailsSection.hidden = true;
     elements.approvalSection.hidden = false;
-    elements.approvalMessage.textContent = 'Tu cuenta LearnPNB ha sido negada.';
+    elements.approvalMessage.textContent = expired
+      ? 'El plazo de verificación venció sin aprobación. El acceso está bloqueado; administración aún puede aprobar tu solicitud.'
+      : 'Tu solicitud fue rechazada por administración. El acceso está bloqueado.';
     elements.approvalCountdown.parentElement.hidden = true;
-    elements.approvalExitButton.hidden = false;
+    elements.approvalContinueButton.hidden = true;
     elements.progressSection.hidden = true;
     elements.preferencesSection.hidden = true;
     elements.actions.hidden = true;
     elements.title.textContent = 'Solicitud no aprobada';
-    elements.accountSummary.textContent = '';
-    profileView.classList.add('is-registration');
-    profileView.classList.remove('is-registration-details');
-  }
-
-  function returnToLoginAfterDenial() {
-    elements.approvalSection.hidden = true;
-    elements.approvalExitButton.hidden = true;
-    elements.approvalCountdown.parentElement.hidden = false;
-    elements.detailsSection.hidden = false;
-    elements.actions.hidden = false;
-    profileView.classList.remove('is-registration');
-    navigateProfile('close');
-    sessionLocked = true;
-    showSessionLock('Tu cuenta LearnPNB ha sido negada.', true);
+    elements.accountSummary.textContent = approval.email;
+    navigateProfile('open');
   }
 
   async function flushRegistrationEmailNotification() {
@@ -2667,7 +2724,22 @@
     void handleFormSubmit();
   });
 
-  elements.approvalExitButton.addEventListener('click', returnToLoginAfterDenial);
+  elements.approvalContinueButton.addEventListener('click', () => {
+    if (registrationDeniedActive) return;
+    try {
+      const approval = readRegistrationApproval();
+      if (!approval || approval.denied) {
+        throw new Error('No se encontró una solicitud pendiente para continuar.');
+      }
+      sessionLocked = false;
+      elements.approvalSection.hidden = true;
+      profileView.classList.remove('is-registration');
+      navigateProfile('close');
+      scheduleSessionLock();
+    } catch (error) {
+      setStatus(error.message, 'error');
+    }
+  });
 
   elements.securityButton.addEventListener('click', () => {
     try {
