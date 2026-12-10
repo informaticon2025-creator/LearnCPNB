@@ -32,12 +32,13 @@
           <h2 id="connectionTitle">Conectar Token</h2>
         </div>
       </div>
-      <p class="help">Continue con el Token de verificacion para poder seguir.</p>
+      <p class="help">Abre primero «Iniciar-editor.bat» y deja la ventana abierta. Usa un token personal de GitHub con acceso a este repositorio y permiso «Contents: Read and write»; no sirve el código de verificación de LearnPNB.</p>
       <div class="connect-row">
         <label class="sr-only" for="tokenInput">Token personal de GitHub</label>
         <input id="tokenInput" type="password" autocomplete="off" placeholder="Token" spellcheck="false">
         <button class="button button-primary" id="connectButton" type="button">Conectar</button>
       </div>
+      <p class="status" id="connectionStatus" role="status" aria-live="polite"></p>
     </section>
 
     <nav class="admin-navigation" id="adminNavigation" role="tablist" aria-label="Secciones del editor" hidden>
@@ -136,15 +137,15 @@
           </div>
           <button class="button button-secondary" id="refreshAccountsButton" type="button" disabled>Actualizar</button>
         </div>
-        <p class="help">Pega el mensaje recibido por EmailJS para completar el correo y el teléfono venezolano (11 dígitos, comienza por 04).</p>
+        <p class="help">Aprueba o niega la solicitud usando el correo del usuario. El teléfono es opcional; se conserva en registros antiguos cuando está disponible.</p>
         <div class="account-form">
           <div>
             <label for="accountEmailInput">Correo electrónico</label>
             <input id="accountEmailInput" type="email" maxlength="254" autocomplete="off" required disabled>
           </div>
           <div>
-            <label for="accountPhoneInput">Teléfono</label>
-            <input id="accountPhoneInput" type="tel" maxlength="11" pattern="04[0-9]{9}" placeholder="04261234567" autocomplete="off" required disabled>
+            <label for="accountPhoneInput">Teléfono (opcional)</label>
+            <input id="accountPhoneInput" type="tel" maxlength="11" pattern="04[0-9]{9}" placeholder="04261234567" autocomplete="off" disabled>
           </div>
         </div>
         <div class="account-actions">

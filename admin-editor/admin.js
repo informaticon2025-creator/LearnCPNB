@@ -1,6 +1,7 @@
 const elements = {
   badge: document.getElementById('connectionBadge'),
   connectionPanel: document.querySelector('.connection-panel'),
+  connectionStatus: document.getElementById('connectionStatus'),
   token: document.getElementById('tokenInput'),
   connect: document.getElementById('connectButton'),
   disconnect: document.getElementById('disconnectButton'),
@@ -196,8 +197,9 @@ async function api(path, options = {}) {
 }
 
 function setStatus(message, kind = '') {
-  elements.status.textContent = message;
-  elements.status.className = `status${kind ? ` is-${kind}` : ''}`;
+  const statusElement = connected ? elements.status : elements.connectionStatus;
+  statusElement.textContent = message;
+  statusElement.className = `status${kind ? ` is-${kind}` : ''}`;
 }
 
 function setAccountStatus(message, kind = '') {
@@ -652,7 +654,7 @@ function renderApprovedAccounts() {
     const item = document.createElement('li');
     const copy = document.createElement('span');
     copy.className = 'registration-item-copy';
-    copy.textContent = `${account.email} · ${account.phone}`;
+    copy.textContent = account.phone ? `${account.email} · ${account.phone}` : account.email;
     const removeButton = document.createElement('button');
     removeButton.className = 'button button-danger';
     removeButton.type = 'button';
@@ -692,7 +694,7 @@ function renderPublishedMessages() {
 async function pasteRegistrationMessage() {
   if (!connected) return;
   if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
-    setAccountStatus('Este navegador no permite leer el portapapeles. Copia manualmente el correo y el teléfono.', 'error');
+    setAccountStatus('Este navegador no permite leer el portapapeles. Copia manualmente el correo.', 'error');
     return;
   }
 
@@ -703,18 +705,23 @@ async function pasteRegistrationMessage() {
     const email = message.match(/^\s*(?:Correo|Email)\s*:\s*([^\s]+)\s*$/im)?.[1];
     const phone = message.match(/^\s*Tel[eé]fono\s*:\s*([+()\d\s-]+)\s*$/im)?.[1]?.replace(/\D/g, '');
 
-    if (!email || !phone) {
-      setAccountStatus('No se encontraron las líneas «Correo:» y «Teléfono:» en el mensaje. No se modificaron los campos.', 'error');
+    if (!email) {
+      setAccountStatus('No se encontró la línea «Correo:» en el mensaje. No se modificaron los campos.', 'error');
       return;
     }
 
     elements.accountEmail.value = email.trim().toLowerCase();
-    elements.accountPhone.value = phone;
+    elements.accountPhone.value = phone || '';
     if (!elements.accountEmail.checkValidity() || !elements.accountPhone.checkValidity()) {
-      setAccountStatus('Se pegaron los datos, pero el correo o el teléfono no tiene un formato válido. Revísalos antes de continuar.', 'error');
+      setAccountStatus('Se pegaron los datos, pero el correo o el teléfono opcional no tiene un formato válido. Revísalos antes de continuar.', 'error');
       return;
     }
-    setAccountStatus('Correo y teléfono copiados del mensaje. Revisa los datos antes de aprobar o negar la cuenta.', 'success');
+    setAccountStatus(
+      phone
+        ? 'Correo y teléfono copiados del mensaje. Revisa los datos antes de aprobar o negar la cuenta.'
+        : 'Correo copiado del mensaje. El teléfono es opcional; revisa el correo antes de aprobar o negar la cuenta.',
+      'success'
+    );
   } catch (error) {
     setAccountStatus(`No se pudo leer el portapapeles: ${error.message}`, 'error');
   } finally {
@@ -933,7 +940,7 @@ async function deleteAppMessage(message) {
 async function connect() {
   const token = elements.token.value.trim();
   if (!token) {
-    setStatus('Pega primero el token personal del cloud.', 'error');
+    setStatus('Pega primero el token personal de GitHub.', 'error');
     elements.token.focus();
     return;
   }
@@ -1116,7 +1123,7 @@ api('/api/status')
     if (result.connected) {
       await Promise.all([loadResources(), loadRegistrationRecords(), loadRecoveryCodes()]);
     } else {
-      setStatus('Conecta el Cloud para comenzar. Los índices de contenido se actualizan automáticamente al publicar.');
+      setStatus('Conecta GitHub para comenzar. Los índices de contenido se actualizan automáticamente al publicar.');
     }
   })
   .catch(error => setStatus(error.message, 'error'));

@@ -246,20 +246,24 @@ function normalizeRegistrationEntries(entries, label) {
   }
 
   return entries.flatMap(entry => {
-    if (!entry || typeof entry.email !== 'string' || typeof entry.phone !== 'string') {
+    if (
+      !entry ||
+      typeof entry.email !== 'string' ||
+      (entry.phone !== undefined && typeof entry.phone !== 'string')
+    ) {
       throw new HttpError(502, `Hay una entrada inválida en ${label} de notRepeatUser.json.`);
     }
 
     const email = entry.email.trim().toLowerCase();
-    const phone = entry.phone.replace(/\D/g, '');
+    const phone = typeof entry.phone === 'string' ? entry.phone.replace(/\D/g, '') : '';
     if (!email && !phone) return [];
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      !/^04\d{9}$/.test(phone)
+      (phone && !/^04\d{9}$/.test(phone))
     ) {
       throw new HttpError(502, `Hay un correo o teléfono inválido en ${label} de notRepeatUser.json.`);
     }
-    return [{ email, phone }];
+    return [{ email, ...(phone ? { phone } : {}) }];
   });
 }
 
@@ -349,27 +353,27 @@ async function saveRegistrationDecision(body) {
   if (
     email.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    !/^04\d{9}$/.test(phone)
+    (phone && !/^04\d{9}$/.test(phone))
   ) {
-    throw new HttpError(400, 'Ingresa un correo válido y un teléfono venezolano de 11 dígitos que comience por 04.');
+    throw new HttpError(400, 'Ingresa un correo válido y, si añades un teléfono, uno venezolano de 11 dígitos que comience por 04.');
   }
 
   const { records, sha } = await getRegistrationRegistry();
-  const isSameAccount = record => record.email === email && record.phone === phone;
+  const isSameAccount = record => record.email === email;
   if (body.action === 'approve') {
     const conflict = records.users.some(record =>
-      (record.email === email || record.phone === phone) && !isSameAccount(record)
+      phone && record.email !== email && record.phone === phone
     );
     if (conflict) {
-      throw new HttpError(409, 'El correo o teléfono ya está asociado a otros datos aprobados.');
+      throw new HttpError(409, 'El teléfono ya está asociado a otra cuenta aprobada.');
     }
     records.users = records.users.filter(record => !isSameAccount(record));
-    records.users.push({ email, phone });
+    records.users.push({ email, ...(phone ? { phone } : {}) });
     records.denied = records.denied.filter(record => !isSameAccount(record));
   } else if (body.action === 'deny') {
     records.users = records.users.filter(record => !isSameAccount(record));
     records.denied = records.denied.filter(record => !isSameAccount(record));
-    records.denied.push({ email, phone });
+    records.denied.push({ email, ...(phone ? { phone } : {}) });
   } else {
     const remainingUsers = records.users.filter(record => !isSameAccount(record));
     if (remainingUsers.length === records.users.length) {
