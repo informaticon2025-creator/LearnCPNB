@@ -6,20 +6,8 @@
     },
     {
       "email": "esuscshochs1@gmail.com"
-    },
-    {
-      "email": "denisonromero51@gmail.com",
-      "firstName": "denis",
-      "lastName": "Romero"
     }
   ],
   "denied": [],
-  "messages": [
-    {
-      "id": "b4b50240-3efb-4bb0-b558-6f1f109205cd",
-      "title": "Actualizacion",
-      "body": "LearnPNB se actualizo hace una hora para mayor información comunicarse a soporte",
-      "createdAt": "2026-12-10T06:39:15.501Z"
-    }
-  ]
+  "messages": []
 }
