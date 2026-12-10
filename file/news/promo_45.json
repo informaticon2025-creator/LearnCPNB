@@ -1,0 +1,31 @@
+{
+  "titulo": "Momento II - Fase I: Preguntas Básicas",
+  "descripcion": "Información primordial sobre las circunstancias de modo, tiempo y lugar del hecho",
+  "categoria": "Protocolo de Actuación y Técnicas de Entrevista",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Practicar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "En la Fase I se formulan las preguntas más básicas para obtener información primordial sobre los hechos manifestados: qué ocurrió, dónde y cuándo sucedió (lugar, hora y fecha)."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Fase I - Preguntas Básicas",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué busca obtener principalmente la Fase I (Preguntas básicas) de la entrevista?",
+          "opciones": [
+            {"texto": "Indagar sobre circunstancias primordiales como qué ocurrió, dónde y cuándo sucedió el hecho", "correcta": true},
+            {"texto": "Evaluar motivaciones personales o antecedentes ajenos al suceso", "correcta": false},
+            {"texto": "Consultar opiniones de terceros no involucrados", "correcta": false},
+            {"texto": "Solicitar al Ministerio Público la ampliación del acta", "correcta": false}
+          ],
+          "explicacion": "La Fase I se enfoca en las informaciones esenciales iniciales: qué ocurrió, lugar, hora y fecha del hecho."
+        }
+      ]
+    }
+  ]
+}

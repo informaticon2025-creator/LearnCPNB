@@ -1,0 +1,41 @@
+{
+  "titulo": "Momento I: Identificación y Protocolo de Actuación",
+  "descripcion": "Escucha, transcripción literal y datos formales del acta de entrevista en la investigación penal",
+  "categoria": "Protocolo de Actuación y Técnicas de Entrevista",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Practicar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "El funcionario actuante debe escuchar la narración sin agregar palabras, hechos o circunstancias no expresadas, transcribiendo literalmente en el acta de entrevista: unidad administrativa, nomenclatura y bien jurídico afectado, lugar, hora y fecha, datos del funcionario y credencial, basamento legal e identificación de sujetos (indicando si presenta discapacidad y resguardando datos filiatorios en la planilla correspondiente)."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Momento I - Identificación",
+      "preguntas": [
+        {
+          "pregunta": "¿Cómo debe registrarse lo expresado por la víctima, testigo o sujeto procesal en el acta de entrevista?",
+          "opciones": [
+            {"texto": "Transcribiéndolo literalmente sin agregar palabras, hechos o circunstancias no expresadas", "correcta": true},
+            {"texto": "Resumiéndolo con criterios propios del funcionario para acortar el acta", "correcta": false},
+            {"texto": "Agregando opiniones de terceros para complementar el relato", "correcta": false},
+            {"texto": "Omitiendo la fecha, hora y unidad administrativa si el relato es breve", "correcta": false}
+          ],
+          "explicacion": "El protocolo exige transcribir literalmente lo expuesto evitando añadir datos o circunstancias no manifestadas por la persona entrevistada."
+        },
+        {
+          "pregunta": "¿Qué datos deben plasmarse en la identificación de quien realiza la entrevista?",
+          "opciones": [
+            {"texto": "Apellido(s), nombre(s), número de credencial y órgano de adscripción", "correcta": true},
+            {"texto": "Únicamente el nombre de la comuna y el número de patrulla", "correcta": false},
+            {"texto": "Solo el basamento legal y el bien jurídico afectado", "correcta": false},
+            {"texto": "Únicamente la firma del supervisor inmediato", "correcta": false}
+          ],
+          "explicacion": "Se deben consignar claramente apellidos, nombres, número de credencial y órgano de adscripción del funcionario actuante."
+        }
+      ]
+    }
+  ]
+}

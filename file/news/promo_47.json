@@ -1,0 +1,65 @@
+{
+  "titulo": "Principio de Objetividad en la Investigación",
+  "descripcion": "Alcance de la actuación del Ministerio Público, verdad material y lealtad procesal",
+  "categoria": "Fundamentos jurídicos",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 45,
+  "textoBoton": "Responder",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Analiza el alcance del artículo 263 del Código Orgánico Procesal Penal (COPP) sobre el deber de objetividad durante la investigación."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "Según el artículo 263 del COPP (Alcance), ¿qué debe hacer constar el Ministerio Público durante el curso de la investigación?",
+          "opciones": [
+            {
+              "texto": "Únicamente los hechos y elementos de convicción que sustenten la acusación contra el imputado",
+              "correcta": false
+            },
+            {
+              "texto": "Tanto los hechos y circunstancias útiles para fundar la inculpación como aquellos que sirvan para exculpar al imputado o imputada",
+              "correcta": true
+            },
+            {
+              "texto": "Solo las diligencias solicitadas por las víctimas antes de la audiencia de presentación",
+              "correcta": false
+            },
+            {
+              "texto": "Exclusivamente las actas policiales remitidas por los órganos de investigación penal",
+              "correcta": false
+            }
+          ],
+          "explicacion": "El artículo 263 del COPP establece que el Ministerio Público hará constar en la investigación no solo los hechos y circunstancias útiles para fundar la inculpación del imputado o imputada, sino también aquellos que sirvan para exculparlo, estando obligado a facilitar los datos que le favorezcan."
+        },
+        {
+          "pregunta": "¿Qué implica el principio de objetividad y lealtad procesal en la actuación del fiscal?",
+          "opciones": [
+            {
+              "texto": "Actuar como acusador implacable priorizando la sanción sobre la verdad material",
+              "correcta": false
+            },
+            {
+              "texto": "Reservar las pruebas exculpatorias hasta el juicio oral sin informar a la defensa",
+              "correcta": false
+            },
+            {
+              "texto": "Actuar como garante de la legalidad buscando la verdad material y facilitando los datos que beneficien o exculpen al investigado",
+              "correcta": true
+            },
+            {
+              "texto": "Delegar en los funcionarios policiales la valoración definitiva de las pruebas de descargo",
+              "correcta": false
+            }
+          ],
+          "explicacion": "El fiscal no actúa como un acusador que busca únicamente castigo, sino como funcionario de la legalidad orientado al esclarecimiento de la verdad material, con el deber de lealtad procesal de poner de manifiesto y facilitar los elementos que exculpen o disminuyan la responsabilidad del imputado."
+        }
+      ]
+    }
+  ]
+}

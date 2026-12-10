@@ -1,0 +1,31 @@
+{
+  "titulo": "Momento II - Fase II: Preguntas Intermedias",
+  "descripcion": "Preguntas aclaratorias para profundizar en autores, partícipes, testigos, modo y motivos",
+  "categoria": "Protocolo de Actuación y Técnicas de Entrevista",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Practicar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "En la Fase II se realizan preguntas aclaratorias según el criterio y experiencia del investigador para esclarecer aristas a partir del relato: quiénes perpetraron o presenciaron el hecho, cómo sucedió y por qué ocurrió o qué motivos lo originaron."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Fase II - Preguntas Intermedias",
+      "preguntas": [
+        {
+          "pregunta": "¿Cuál es la función de la Fase II (Preguntas intermedias) en la entrevista?",
+          "opciones": [
+            {"texto": "Formular preguntas aclaratorias para ahondar en lo expuesto y esclarecer quiénes participaron o presenciaron, cómo y por qué ocurrió", "correcta": true},
+            {"texto": "Limitarse solo a datos generales de identificación sin profundizar en el hecho", "correcta": false},
+            {"texto": "Solicitar valoraciones subjetivas ajenas a la investigación", "correcta": false},
+            {"texto": "Imprimir firmas autógrafas y huellas dactilares al cierre", "correcta": false}
+          ],
+          "explicacion": "La Fase II permite ahondar mediante preguntas aclaratorias sobre autores, partícipes, testigos, modo y motivos del hecho."
+        }
+      ]
+    }
+  ]
+}

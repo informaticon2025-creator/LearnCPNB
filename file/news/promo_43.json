@@ -1,0 +1,41 @@
+{
+  "titulo": "Fase III (Preguntas Finales) y Momento III (Culminación)",
+  "descripcion": "Complemento del testimonio, cierre del acta con firmas/huellas y solicitud de ampliación",
+  "categoria": "Protocolo de Actuación y Técnicas de Entrevista",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": null,
+  "textoBoton": "Practicar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "En la Fase III (Preguntas finales) se complementan las respuestas anteriores permitiendo a la persona entrevistada agregar algo más que aclare su narración. Luego, en el Momento III (Culminación), se consignan los datos del supervisor inmediato, funcionario redactor y entrevistado para firmas autógrafas e impresiones dactilares tras ser leída y escuchada (si aplica por discapacidad), pudiendo solicitarse ampliación al Fiscal del Ministerio Público de ser necesario."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Fase III y Culminación de la Entrevista",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué permite la Fase III (Preguntas finales) antes de culminar la entrevista?",
+          "opciones": [
+            {"texto": "Brindar a la persona entrevistada la oportunidad de agregar o aclarar algo más a su narración", "correcta": true},
+            {"texto": "Concluir el acta sin permitir añadir información adicional", "correcta": false},
+            {"texto": "Repetir toda la entrevista desde el inicio", "correcta": false},
+            {"texto": "Descartar las declaraciones previas de la víctima", "correcta": false}
+          ],
+          "explicacion": "La Fase III complementa lo expuesto dando oportunidad de agregar o precisar detalles que aclaren la narración."
+        },
+        {
+          "pregunta": "¿Qué corresponde en el Momento III (Culminación y Ampliación)?",
+          "opciones": [
+            {"texto": "Plasmar datos filiatorios, firmas autógrafas e impresiones dactilares, y solicitar ampliación al Fiscal del Ministerio Público si es necesario", "correcta": true},
+            {"texto": "Dejar el acta sin firmas ni datos del supervisor inmediato", "correcta": false},
+            {"texto": "Modificar libremente el relato sin validación de la persona entrevistada", "correcta": false},
+            {"texto": "Sustituir la entrevista por un informe verbal sin respaldo", "correcta": false}
+          ],
+          "explicacion": "Al culminar se asientan datos, firmas y huellas tras la validación correspondiente, y si hace falta esclarecer o incorporar elementos, se solicita ampliación al Fiscal del Ministerio Público."
+        }
+      ]
+    }
+  ]
+}

@@ -41,9 +41,14 @@
     39,
     40,
     41,
-    42
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
   ],
-  "nextId": 43,
+  "nextId": 48,
   "activities": [
     {
       "id": 1,
@@ -422,6 +427,51 @@
       "fecha": "04/12/2026",
       "enlace": "page/promo.html",
       "textoBoton": "Responder"
-    }
+    },
+    {
+      "id": 43,
+      "titulo": "Momento I: Identificación y Protocolo de Actuación",
+      "descripcion": "Escucha, transcripción literal y datos formales del acta de entrevista en la investigación penal",
+      "categoria": "Protocolo de Actuación y Técnicas de Entrevista",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Practicar"
+    },
+    {
+      "id": 44,
+      "titulo": "Momento II - Fase I: Preguntas Básicas",
+      "descripcion": "Información primordial sobre las circunstancias de modo, tiempo y lugar del hecho",
+      "categoria": "Protocolo de Actuación y Técnicas de Entrevista",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Practicar"
+    },
+    {
+      "id": 45,
+      "titulo": "Momento II - Fase II: Preguntas Intermedias",
+      "descripcion": "Preguntas aclaratorias para profundizar en autores, partícipes, testigos, modo y motivos",
+      "categoria": "Protocolo de Actuación y Técnicas de Entrevista",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Practicar"
+    },
+    {
+      "id": 46,
+      "titulo": "Fase III (Preguntas Finales) y Momento III (Culminación)",
+      "descripcion": "Complemento del testimonio, cierre del acta con firmas/huellas y solicitud de ampliación",
+      "categoria": "Protocolo de Actuación y Técnicas de Entrevista",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Practicar"
+    },
+    {
+  "id": 47,
+  "titulo": "Principio de Objetividad en la Investigación (Art. 263 COPP)",
+  "descripcion": "Alcance de la actuación del Ministerio Público, verdad material y lealtad procesal",
+  "categoria": "Fundamentos jurídicos",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "textoBoton": "Responder"
+}
   ]
 }
