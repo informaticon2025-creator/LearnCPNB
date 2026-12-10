@@ -519,7 +519,7 @@ function renderNews(news) {
     card.tabIndex = 0;
     card.setAttribute('role', 'link');
     card.setAttribute('aria-label', `Leer noticia: ${item.titulo}`);
-    const newsUrl = `page/news.html?id=${encodeURIComponent(item.id)}`;
+    const newsUrl = `page/noticia-${encodeURIComponent(item.id)}.html`;
     const openNews = () => window.location.assign(newsUrl);
     card.addEventListener('click', event => {
       if (event.target.closest('a')) return;
@@ -2197,7 +2197,7 @@ function searchNews(query) {
       label: `Noticia • ${item.fecha}`,
       title: item.titulo,
       text: item.descripcion,
-      link: `page/news.html?id=${encodeURIComponent(item.id)}`
+      link: `page/noticia-${encodeURIComponent(item.id)}.html`
     }));
   renderSearchResults('Resultados de noticias', results);
 }

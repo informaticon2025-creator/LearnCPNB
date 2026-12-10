@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "generate:news": "node scripts/generate-news-pages.js"
+  },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
     "@capacitor/cli": "^8.6.2",

@@ -12,7 +12,8 @@ const commentsForm = document.getElementById('newsCommentsForm');
 const commentNameInput = document.getElementById('newsCommentName');
 const commentTextInput = document.getElementById('newsCommentText');
 const commentSubmit = document.getElementById('newsCommentSubmit');
-const newsId = Number(new URLSearchParams(window.location.search).get('id'));
+const pathNewsId = window.location.pathname.match(/\/noticia-(\d+)\.html$/)?.[1];
+const newsId = Number(new URLSearchParams(window.location.search).get('id') || pathNewsId);
 let currentNewsItem = null;
 
 function setShareMenuOpen(isOpen) {
@@ -96,7 +97,7 @@ async function sendCommentEmail(comment, item) {
   }
   await window.LearnCPNBEmailJS.send({
     article_title: item.titulo,
-    article_url: `https://informaticon2025-creator.github.io/LearnCPNB/page/news.html?id=${newsId}`,
+    article_url: new URL(`page/noticia-${newsId}.html`, document.baseURI).href,
     comment_name: comment.name || 'Anónimo',
     comment_text: comment.text
   });

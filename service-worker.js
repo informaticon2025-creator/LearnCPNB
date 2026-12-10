@@ -1,4 +1,4 @@
-const CACHE_NAME = 'learncpnb-v246';
+const CACHE_NAME = 'learncpnb-v247';
 const APP_SHELL = [
   'index.html?v=173',
   'page/news.html?v=121',
@@ -18,11 +18,11 @@ const APP_SHELL = [
   'style/css.css?v=172',
   'style/desktop-notice.css?v=2',
   'interaction/practice-lives.js',
-  'interaction/inter.js?v=52',
+  'interaction/inter.js?v=53',
   'interaction/user-profile.js?v=53',
   'interaction/desktop-notice.js?v=3',
   'interaction/news-media.js?v=3',
-  'interaction/news-detail.js?v=2',
+  'interaction/news-detail.js?v=3',
   'interaction/emailjs.js?v=1',
   'interaction/promo.js?v=32',
   'interaction/art.js',
@@ -76,6 +76,12 @@ self.addEventListener('fetch', event => {
         if (cachedPage) return cachedPage;
 
         const appRoot = self.registration.scope;
+        const newsId = requestUrl.pathname.match(/\/page\/noticia-(\d+)\.html$/)?.[1];
+        if (newsId) {
+          const newsPage = await caches.match(new URL('page/news.html?v=121', appRoot));
+          if (newsPage) return newsPage;
+        }
+
         if (requestUrl.pathname === new URL(appRoot).pathname) {
           const homePage = await caches.match(new URL('index.html', appRoot).href);
           if (homePage) return homePage;

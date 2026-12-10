@@ -2,3 +2,12 @@
 <a href="https://learncpnb.vercel.app/" target="_blank">
   <img src="https://raw.githubusercontent.com/informaticon2025-creator/LearnCPNB/refs/heads/main/assets/cpnb-emblem.png" width="140" alt="">
 </a>
+
+## Páginas para compartir noticias
+
+Las redes sociales leen los metadatos Open Graph del HTML sin ejecutar JavaScript.
+Después de agregar o modificar noticias, ejecuta `npm run generate:news` para
+generar `page/noticia-<id>.html` con el título, descripción e imagen de cada noticia.
+Incluye las páginas generadas en la publicación para que las vistas previas sociales
+puedan mostrar la imagen. Si el dominio público no es `https://learncpnb.vercel.app`,
+define `SITE_URL` con la URL pública antes de generar las páginas.
