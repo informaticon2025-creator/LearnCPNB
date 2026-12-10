@@ -16,6 +16,13 @@ const pathNewsId = window.location.pathname.match(/\/noticia-(\d+)\.html$/)?.[1]
 const newsId = Number(new URLSearchParams(window.location.search).get('id') || pathNewsId);
 let currentNewsItem = null;
 
+function getNewsShareUrl() {
+  const canonical = document.querySelector('link[rel="canonical"]');
+  return canonical
+    ? new URL(`noticia-${newsId}.html`, canonical.href).href
+    : window.location.href;
+}
+
 function setShareMenuOpen(isOpen) {
   shareMenu.hidden = !isOpen;
   shareToggle.setAttribute('aria-expanded', String(isOpen));
@@ -97,7 +104,7 @@ async function sendCommentEmail(comment, item) {
   }
   await window.LearnCPNBEmailJS.send({
     article_title: item.titulo,
-    article_url: new URL(`page/noticia-${newsId}.html`, document.baseURI).href,
+    article_url: getNewsShareUrl(),
     comment_name: comment.name || 'Anónimo',
     comment_text: comment.text
   });
@@ -196,7 +203,7 @@ function renderNews(item) {
   document.querySelector('meta[property="og:description"]').content = item.descripcion;
   document.querySelector('meta[name="twitter:title"]').content = item.titulo;
   document.querySelector('meta[name="twitter:description"]').content = item.descripcion;
-  const shareUrl = window.location.href;
+  const shareUrl = getNewsShareUrl();
   document.querySelector('meta[property="og:url"]').content = shareUrl;
   const canonical = document.querySelector('link[rel="canonical"]');
   if (canonical) canonical.href = shareUrl;
@@ -361,7 +368,7 @@ document.getElementById('nativeShareButton').addEventListener('click', async () 
       text: document.querySelector('#newsArticle h1')?.textContent
         ? `${document.querySelector('#newsArticle h1').textContent}\n\n${document.querySelector('#newsArticle p')?.textContent || ''}`
         : '',
-      url: window.location.href
+      url: getNewsShareUrl()
     });
     shareStatus.textContent = '';
     setShareMenuOpen(false);
@@ -375,7 +382,7 @@ document.getElementById('nativeShareButton').addEventListener('click', async () 
 
 document.getElementById('copyNewsLink').addEventListener('click', async () => {
   try {
-    const shareUrl = window.location.href;
+    const shareUrl = getNewsShareUrl();
     await navigator.clipboard.writeText(shareUrl);
     shareStatus.textContent = 'Enlace de esta noticia copiado.';
     setShareMenuOpen(false);
@@ -389,7 +396,7 @@ document.getElementById('shareInstagram').addEventListener('click', async () => 
   try {
     const title = document.querySelector('#newsArticle h1')?.textContent || '';
     const description = document.querySelector('#newsArticle p')?.textContent || '';
-    const shareUrl = window.location.href;
+    const shareUrl = getNewsShareUrl();
     await navigator.clipboard.writeText(`${title}\n\n${description}\n\n${shareUrl}`);
     shareStatus.textContent = 'Título, descripción y enlace copiados. Pégalos en Instagram.';
     setShareMenuOpen(false);

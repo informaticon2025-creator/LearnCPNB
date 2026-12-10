@@ -1,4 +1,4 @@
-const CACHE_NAME = 'learncpnb-v248';
+const CACHE_NAME = 'learncpnb-v249';
 const APP_SHELL = [
   'index.html?v=173',
   'page/news.html?v=121',
@@ -23,7 +23,7 @@ const APP_SHELL = [
   'interaction/user-profile.js?v=53',
   'interaction/desktop-notice.js?v=3',
   'interaction/news-media.js?v=3',
-  'interaction/news-detail.js?v=4',
+  'interaction/news-detail.js?v=5',
   'interaction/emailjs.js?v=1',
   'interaction/promo.js?v=32',
   'interaction/art.js',
