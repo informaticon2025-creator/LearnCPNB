@@ -38,9 +38,10 @@
   const elements = {
     firstName: document.getElementById('userProfileFirstName'),
     lastName: document.getElementById('userProfileLastName'),
+    registrationFirstName: document.getElementById('userProfileRegistrationFirstName'),
+    registrationLastName: document.getElementById('userProfileRegistrationLastName'),
     email: document.getElementById('userProfileEmail'),
     username: document.getElementById('userProfileUsername'),
-    phone: document.getElementById('userProfilePhone'),
     password: document.getElementById('userProfilePassword'),
     passwordConfirm: document.getElementById('userProfilePasswordConfirm'),
     passwordToggle: document.getElementById('userProfilePasswordToggle'),
@@ -164,6 +165,9 @@
   let sessionRecoveryEmailInput = null;
   let sessionRecoveryCodeLabel = null;
   let sessionRecoveryCodeInput = null;
+  let sessionRecoveryTokenButton = null;
+  let sessionRecoveryTokenLabel = null;
+  let sessionRecoveryTokenInput = null;
   let sessionRecoveryPasswordLabel = null;
   let sessionRecoveryPasswordInput = null;
   let sessionRecoveryPasswordConfirmLabel = null;
@@ -205,17 +209,11 @@
         /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value));
   }
 
-  function normalizePhone(value) {
-    return typeof value === 'string' ? value.replace(/\D/g, '') : '';
-  }
-
-  function isValidPhone(value) {
-    return /^04\d{9}$/.test(normalizePhone(value));
-  }
-
   function validateProfile(profile) {
     const credential = profile && profile.credential;
     const hasCredential = credential !== undefined && credential !== null;
+    const recoveryTokenCredential = profile && profile.recoveryTokenCredential;
+    const hasRecoveryTokenCredential = recoveryTokenCredential !== undefined && recoveryTokenCredential !== null;
     if (
       !profile ||
       typeof profile !== 'object' ||
@@ -229,9 +227,6 @@
       typeof profile.email !== 'string' ||
       profile.email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email) ||
-      (profile.phone !== undefined &&
-        profile.phone !== '' &&
-        !isValidPhone(profile.phone)) ||
       !isAvatarDataUrl(profile.avatarDataUrl) ||
       (hasCredential && (
         credential.algorithm !== passwordAlgorithm ||
@@ -242,6 +237,20 @@
         typeof credential.hash !== 'string' ||
         credential.hash.length !== 44 ||
         !/^[A-Za-z0-9+/]+={0,2}$/.test(credential.hash)
+      )) ||
+      (hasRecoveryTokenCredential && (
+        !hasCredential ||
+        recoveryTokenCredential.algorithm !== passwordAlgorithm ||
+        recoveryTokenCredential.iterations !== passwordIterations ||
+        typeof recoveryTokenCredential.salt !== 'string' ||
+        recoveryTokenCredential.salt.length !== 24 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(recoveryTokenCredential.salt) ||
+        typeof recoveryTokenCredential.hash !== 'string' ||
+        recoveryTokenCredential.hash.length !== 44 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(recoveryTokenCredential.hash) ||
+        !Number.isInteger(recoveryTokenCredential.tokenLength) ||
+        recoveryTokenCredential.tokenLength < 8 ||
+        recoveryTokenCredential.tokenLength > 128
       ))
     ) {
       throw new Error('El perfil guardado no tiene un formato válido.');
@@ -251,7 +260,6 @@
       lastName: profile.lastName.trim(),
       username: typeof profile.username === 'string' ? profile.username.trim() : '',
       email: profile.email.trim().toLowerCase(),
-      phone: normalizePhone(profile.phone),
       avatarDataUrl: profile.avatarDataUrl
     };
     if (hasCredential) {
@@ -262,12 +270,20 @@
         hash: credential.hash
       };
     }
+    if (hasRecoveryTokenCredential) {
+      normalizedProfile.recoveryTokenCredential = {
+        algorithm: recoveryTokenCredential.algorithm,
+        iterations: recoveryTokenCredential.iterations,
+        salt: recoveryTokenCredential.salt,
+        hash: recoveryTokenCredential.hash,
+        tokenLength: recoveryTokenCredential.tokenLength
+      };
+    }
     if (hasCredential && (
       !normalizedProfile.firstName ||
-      !normalizedProfile.lastName ||
-      !isValidPhone(normalizedProfile.phone)
+      !normalizedProfile.lastName
     )) {
-      throw new Error('Un perfil con contraseña debe incluir nombre, apellido y teléfono válidos.');
+      throw new Error('Un perfil con contraseña debe incluir nombre y apellidos válidos.');
     }
     return normalizedProfile;
   }
@@ -327,14 +343,143 @@
   }
 
   async function verifyPassword(password, profile) {
-    const actualHash = await derivePasswordHash(password, decodeBase64(profile.credential.salt));
-    const expectedHash = decodeBase64(profile.credential.hash);
+    return verifySecretAgainstCredential(password, profile.credential);
+  }
+
+  async function verifySecretAgainstCredential(secret, credential) {
+    const actualHash = await derivePasswordHash(secret, decodeBase64(credential.salt));
+    const expectedHash = decodeBase64(credential.hash);
     if (actualHash.length !== expectedHash.length) return false;
     let difference = 0;
     for (let index = 0; index < actualHash.length; index += 1) {
       difference |= actualHash[index] ^ expectedHash[index];
     }
     return difference === 0;
+  }
+
+  function createRecoveryToken(length) {
+    if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') {
+      throw new Error('Este navegador no permite generar un token de recuperación seguro.');
+    }
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const randomBytes = window.crypto.getRandomValues(new Uint8Array(length));
+    return Array.from(randomBytes, byte => alphabet[byte & 63]).join('');
+  }
+
+  async function createRecoveryTokenCredential(token) {
+    return {
+      ...await createPasswordCredential(token),
+      tokenLength: token.length
+    };
+  }
+
+  async function verifyRecoveryToken(token, profile) {
+    const recoveryCredential = profile.recoveryTokenCredential;
+    if (!recoveryCredential || token.length !== recoveryCredential.tokenLength) return false;
+    return verifySecretAgainstCredential(token, recoveryCredential);
+  }
+
+  function showRecoveryToken(token, onContinue) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'session-lock-dialog recovery-token-dialog';
+    dialog.setAttribute('aria-labelledby', 'recoveryTokenTitle');
+    const card = document.createElement('section');
+    card.className = 'session-lock-card recovery-token-card';
+    const icon = document.createElement('div');
+    icon.className = 'recovery-token-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '✓';
+    const eyebrow = document.createElement('p');
+    eyebrow.className = 'recovery-token-eyebrow';
+    eyebrow.textContent = 'Respaldo de seguridad';
+    const heading = document.createElement('h1');
+    heading.id = 'recoveryTokenTitle';
+    heading.textContent = 'Tu token está listo';
+    const description = document.createElement('p');
+    description.className = 'recovery-token-description';
+    description.textContent = 'Guárdalo ahora en un lugar seguro. Solo se muestra esta vez; si lo pierdes, podrás recuperar el acceso desde «Olvidé mi contraseña».';
+    const tokenLabel = document.createElement('div');
+    tokenLabel.className = 'recovery-token-label';
+    const labelText = document.createElement('span');
+    labelText.textContent = 'TOKEN DE RECUPERACIÓN';
+    const tokenLength = document.createElement('span');
+    tokenLength.className = 'recovery-token-length';
+    tokenLength.textContent = `${token.length} caracteres`;
+    tokenLabel.append(labelText, tokenLength);
+    const tokenField = document.createElement('textarea');
+    tokenField.className = 'session-lock-input recovery-token-value';
+    tokenField.rows = 2;
+    tokenField.readOnly = true;
+    tokenField.value = token;
+    tokenField.setAttribute('aria-label', 'Token de recuperación');
+    const status = document.createElement('p');
+    status.className = 'session-lock-status recovery-token-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    const copyButton = document.createElement('button');
+    copyButton.className = 'session-lock-submit recovery-token-copy';
+    copyButton.type = 'button';
+    copyButton.textContent = 'Copiar token';
+    copyButton.addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+          throw new Error('Este navegador no permite copiar automáticamente. Selecciona y copia el texto.');
+        }
+        await navigator.clipboard.writeText(token);
+        status.classList.add('is-success');
+        status.classList.remove('is-error');
+        status.textContent = 'Token copiado al portapapeles.';
+      } catch (error) {
+        status.classList.remove('is-success');
+        status.classList.add('is-error');
+        status.textContent = `No se pudo copiar el token: ${error.message}`;
+        tokenField.focus();
+        tokenField.select();
+      }
+    });
+    const downloadButton = document.createElement('button');
+    downloadButton.className = 'recovery-token-download';
+    downloadButton.type = 'button';
+    downloadButton.textContent = 'Descargar .txt';
+    downloadButton.addEventListener('click', () => {
+      let url = '';
+      try {
+        url = URL.createObjectURL(new Blob([`${token}\n`], { type: 'text/plain;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'LearnCPNB-token-recuperacion.txt';
+        link.hidden = true;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        status.classList.add('is-success');
+        status.classList.remove('is-error');
+        status.textContent = 'Token descargado.';
+      } catch (error) {
+        status.classList.remove('is-success');
+        status.classList.add('is-error');
+        status.textContent = `No se pudo descargar el token: ${error.message}`;
+      } finally {
+        if (url) window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    });
+    const continueButton = document.createElement('button');
+    continueButton.className = 'recovery-token-continue';
+    continueButton.type = 'button';
+    continueButton.textContent = 'Listo, continuar';
+    continueButton.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', event => event.preventDefault());
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      onContinue();
+    }, { once: true });
+    const actions = document.createElement('div');
+    actions.className = 'recovery-token-actions';
+    actions.append(copyButton, downloadButton);
+    card.append(icon, eyebrow, heading, description, tokenLabel, tokenField, actions, status, continueButton);
+    dialog.append(card);
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   function createSessionLockDialog() {
@@ -442,6 +587,10 @@
     sessionRecoveryNote = document.createElement('p');
     sessionRecoveryNote.className = 'session-lock-recovery-note';
     sessionRecoveryNote.textContent = 'La solicitud se enviará al administrador. Cuando recibas el código por correo, ingrésalo aquí.';
+    sessionRecoveryTokenButton = document.createElement('button');
+    sessionRecoveryTokenButton.className = 'session-lock-link';
+    sessionRecoveryTokenButton.type = 'button';
+    sessionRecoveryTokenButton.textContent = 'Usar mi token de recuperación';
     sessionRecoveryEmailLabel = document.createElement('label');
     sessionRecoveryEmailLabel.className = 'session-lock-label';
     sessionRecoveryEmailLabel.htmlFor = 'sessionRecoveryEmail';
@@ -454,6 +603,22 @@
     sessionRecoveryEmailInput.autocomplete = 'email';
     sessionRecoveryEmailInput.maxLength = 254;
     sessionRecoveryEmailInput.required = true;
+    sessionRecoveryTokenLabel = document.createElement('label');
+    sessionRecoveryTokenLabel.className = 'session-lock-label';
+    sessionRecoveryTokenLabel.htmlFor = 'sessionRecoveryToken';
+    sessionRecoveryTokenLabel.textContent = 'Token de recuperación';
+    sessionRecoveryTokenInput = document.createElement('input');
+    sessionRecoveryTokenInput.id = 'sessionRecoveryToken';
+    sessionRecoveryTokenInput.className = 'session-lock-input';
+    sessionRecoveryTokenInput.type = 'text';
+    sessionRecoveryTokenInput.name = 'recoveryToken';
+    sessionRecoveryTokenInput.autocomplete = 'off';
+    sessionRecoveryTokenInput.maxLength = 128;
+    sessionRecoveryTokenInput.spellcheck = false;
+    sessionRecoveryTokenInput.autocapitalize = 'off';
+    sessionRecoveryTokenInput.required = false;
+    sessionRecoveryTokenLabel.hidden = true;
+    sessionRecoveryTokenInput.hidden = true;
     sessionRecoveryCodeLabel = document.createElement('label');
     sessionRecoveryCodeLabel.className = 'session-lock-label';
     sessionRecoveryCodeLabel.htmlFor = 'sessionRecoveryCode';
@@ -514,8 +679,11 @@
     backToLoginButton.textContent = 'Volver a iniciar sesión';
     sessionRecoveryForm.append(
       sessionRecoveryNote,
+      sessionRecoveryTokenButton,
       sessionRecoveryEmailLabel,
       sessionRecoveryEmailInput,
+      sessionRecoveryTokenLabel,
+      sessionRecoveryTokenInput,
       sessionRecoveryCodeLabel,
       sessionRecoveryCodeInput,
       sessionRecoveryPasswordLabel,
@@ -543,6 +711,24 @@
       } catch (error) {
         sessionRecoveryStatus.textContent = `No se pudo continuar con la recuperación: ${error.message}`;
       }
+      sessionRecoveryEmailInput.focus();
+    });
+    sessionRecoveryTokenButton.addEventListener('click', () => {
+      if (sessionRecoveryStage === 'token') {
+        sessionRecoveryTokenInput.value = '';
+        sessionRecoveryStatus.textContent = '';
+        const nextStage = sessionRecoveryRequest ? 'code' : 'request';
+        setPasswordRecoveryStage(nextStage);
+        sessionRecoveryNote.textContent = nextStage === 'code'
+          ? 'Ingresa el código que recibiste del administrador para cambiar la contraseña.'
+          : 'Escribe tu correo y solicita al administrador un código para cambiar la contraseña.';
+        (nextStage === 'code' ? sessionRecoveryCodeInput : sessionRecoveryEmailInput).focus();
+        return;
+      }
+      sessionRecoveryTokenInput.value = '';
+      sessionRecoveryStatus.textContent = '';
+      setPasswordRecoveryStage('token');
+      sessionRecoveryNote.textContent = 'Escribe el correo de tu cuenta y el token que guardaste al crear tu contraseña.';
       sessionRecoveryEmailInput.focus();
     });
     backToLoginButton.addEventListener('click', () => {
@@ -658,6 +844,34 @@
         return;
       }
 
+      if (sessionRecoveryStage === 'token') {
+        const email = sessionRecoveryEmailInput.value.trim().toLowerCase();
+        const token = sessionRecoveryTokenInput.value.trim();
+        const profile = readProfile();
+        if (!profile || email !== profile.email) {
+          sessionRecoveryStatus.textContent = 'El correo no coincide con el que usaste al registrarte.';
+          sessionRecoveryEmailInput.focus();
+          return;
+        }
+        if (!profile.recoveryTokenCredential) {
+          sessionRecoveryStatus.textContent = 'Esta cuenta no tiene un token guardado. Vuelve y solicita ayuda al administrador.';
+          return;
+        }
+        sessionRecoveryStatus.textContent = 'Validando el token...';
+        if (!await verifyRecoveryToken(token, profile)) {
+          sessionRecoveryStatus.textContent = 'El token no es válido. Revísalo o solicita ayuda al administrador.';
+          sessionRecoveryTokenInput.value = '';
+          sessionRecoveryTokenInput.focus();
+          return;
+        }
+        sessionRecoveryRequest = { email, requestedAt: Date.now() };
+        setPasswordRecoveryStage('password');
+        sessionRecoveryStatus.classList.add('is-success');
+        sessionRecoveryStatus.textContent = 'Token aceptado. Elige una contraseña nueva.';
+        sessionRecoveryPasswordInput.focus();
+        return;
+      }
+
       if (sessionRecoveryStage === 'code') {
         if (!sessionRecoveryRequest) {
           preparePasswordRecovery();
@@ -735,9 +949,17 @@
     sessionRecoveryStage = stage;
     const requesting = stage === 'request';
     const enteringCode = stage === 'code';
+    const enteringToken = stage === 'token';
     const enteringPassword = stage === 'password';
-    sessionRecoveryEmailLabel.hidden = !requesting;
-    sessionRecoveryEmailInput.hidden = !requesting;
+    sessionRecoveryEmailLabel.hidden = !(requesting || enteringToken);
+    sessionRecoveryEmailInput.hidden = !(requesting || enteringToken);
+    sessionRecoveryTokenButton.hidden = !(requesting || enteringToken || enteringCode);
+    sessionRecoveryTokenButton.textContent = enteringToken
+      ? 'Solicitar ayuda al administrador'
+      : 'Usar mi token de recuperación';
+    sessionRecoveryTokenLabel.hidden = !enteringToken;
+    sessionRecoveryTokenInput.hidden = !enteringToken;
+    sessionRecoveryTokenInput.required = enteringToken;
     sessionRecoveryCodeLabel.hidden = !(requesting || enteringCode);
     sessionRecoveryCodeInput.hidden = !(requesting || enteringCode);
     sessionRecoveryCodeInput.required = enteringCode;
@@ -756,9 +978,11 @@
     sessionRecoveryPasswordConfirmInput.required = enteringPassword;
     sessionRecoverySubmit.textContent = requesting
       ? 'Enviar solicitud'
-      : enteringCode
-        ? 'Validar código'
-        : 'Cambiar contraseña';
+      : enteringToken
+        ? 'Validar token'
+        : enteringCode
+          ? 'Validar código'
+          : 'Cambiar contraseña';
   }
 
   async function updatePasswordAfterRecovery() {
@@ -790,9 +1014,11 @@
       backupPermissionError = error;
       console.error('No se pudo obtener permiso para actualizar el respaldo.', error);
     }
+    const newRecoveryToken = createRecoveryToken(password.length);
     const updatedProfile = validateProfile({
       ...profile,
-      credential: await createPasswordCredential(password)
+      credential: await createPasswordCredential(password),
+      recoveryTokenCredential: await createRecoveryTokenCredential(newRecoveryToken)
     });
     const backup = collectBackupData(updatedProfile);
     localStorage.setItem(profileStorageKey, JSON.stringify(updatedProfile));
@@ -827,10 +1053,11 @@
     sessionLockStatus.classList.add('is-success');
     sessionRecoveryStatus.textContent = '';
     sessionRecoveryCodeInput.value = '';
+    sessionRecoveryTokenInput.value = '';
     sessionRecoveryPasswordInput.value = '';
     sessionRecoveryPasswordConfirmInput.value = '';
     sessionRecoveryNote.textContent = 'La solicitud se enviará al administrador. Cuando recibas el código por correo, ingrésalo en este campo.';
-    sessionLockPasswordInput.focus();
+    showRecoveryToken(newRecoveryToken, () => sessionLockPasswordInput.focus());
   }
 
   function showSessionLock(message = '', allowRegistration = false) {
@@ -1119,10 +1346,15 @@
     elements.approvalSection.hidden = true;
     elements.personalFields.hidden = true;
     elements.readonlyDetails.hidden = false;
+    [elements.registrationFirstName, elements.registrationLastName].forEach(field => {
+      field.disabled = false;
+      field.readOnly = false;
+      field.required = true;
+    });
     elements.username.disabled = false;
     elements.username.readOnly = false;
     elements.username.required = true;
-    elements.registrationNote.textContent = 'Sube una foto y elige el nombre de usuario que verá administración al revisar tu solicitud.';
+    elements.registrationNote.textContent = 'Escribe tu nombre y apellidos, sube una foto y elige un nombre de usuario para enviar la solicitud.';
     elements.securityButton.hidden = true;
     elements.currentRank.hidden = true;
     elements.progressSection.hidden = true;
@@ -1135,7 +1367,7 @@
     elements.submitButton.textContent = 'Enviar para verificación';
     elements.detailsTitle.textContent = 'Completa tu perfil';
     elements.title.textContent = 'Completa tu perfil';
-    elements.accountSummary.textContent = 'Añade tu nombre de usuario y una foto para enviar la solicitud.';
+    elements.accountSummary.textContent = 'Añade tu nombre, apellidos, nombre de usuario y foto para enviar la solicitud.';
     elements.status.textContent = '';
     navigateProfile('open');
   }
@@ -1153,13 +1385,17 @@
     const requiredFields = [
       elements.firstName,
       elements.lastName,
-      elements.phone,
       elements.password,
       elements.passwordConfirm
     ];
     requiredFields.forEach(field => {
       field.disabled = !isActive;
       field.required = isActive;
+    });
+    [elements.registrationFirstName, elements.registrationLastName].forEach(field => {
+      field.disabled = !registrationDetailsActive;
+      field.readOnly = !registrationDetailsActive;
+      field.required = registrationDetailsActive;
     });
     if (!isActive) {
       elements.password.value = '';
@@ -1565,11 +1801,12 @@
     }
     elements.firstName.value = profile ? profile.firstName : '';
     elements.lastName.value = profile ? profile.lastName : '';
+    elements.registrationFirstName.value = profile ? profile.firstName : '';
+    elements.registrationLastName.value = profile ? profile.lastName : '';
     elements.email.value = profile ? profile.email : '';
     elements.username.value = profile ? profile.username : '';
     elements.username.readOnly = Boolean(profile && profile.username);
     elements.username.required = false;
-    elements.phone.value = profile ? profile.phone : '';
     elements.readonlyEmail.textContent = profile ? profile.email : '';
     elements.title.textContent = profile
       ? profile.username || [profile.firstName, profile.lastName].filter(Boolean).join(' ') || profile.email
@@ -1665,6 +1902,8 @@
       comment_name: displayName,
       comment_text: [
         isProfileUpdate ? 'Actualización de perfil de usuario en LearnPNB' : 'Nuevo registro de usuario en LearnPNB',
+        `Nombre: ${profile.firstName || 'No indicado'}`,
+        `Apellidos: ${profile.lastName || 'No indicados'}`,
         `Nombre de usuario: ${profile.username || 'No indicado'}`,
         `Correo: ${profile.email}`,
         `Fecha de registro: ${new Date().toLocaleString('es-VE')}`,
@@ -2091,7 +2330,6 @@
         firstName: '',
         lastName: '',
         email,
-        phone: '',
         avatarDataUrl: ''
       });
       try {
@@ -2109,7 +2347,7 @@
       sessionStorage.removeItem(sessionLastActivityStorageKey);
       populateForm();
       showRegistrationDetailsStep();
-      setStatus('Correo guardado. Añade tu nombre de usuario y una foto para enviar la solicitud.', 'success');
+      setStatus('Correo guardado. Añade tu nombre, apellidos, nombre de usuario y foto para enviar la solicitud.', 'success');
     } catch (error) {
       setStatus(`No se pudo guardar el correo: ${error.message}`, 'error');
     } finally {
@@ -2125,7 +2363,12 @@
       }
       const profile = readProfile();
       if (!profile) throw new Error('No se encontró el correo del registro.');
+      const firstName = elements.registrationFirstName.value.trim();
+      const lastName = elements.registrationLastName.value.trim();
       const username = elements.username.value.trim();
+      if (!firstName || firstName.length > 40 || !lastName || lastName.length > 40) {
+        throw new Error('Escribe tu nombre y apellidos (hasta 40 caracteres cada uno).');
+      }
       if (!username || username.length > 30) {
         throw new Error('Escribe un nombre de usuario de hasta 30 caracteres.');
       }
@@ -2135,6 +2378,8 @@
 
       const completedProfile = validateProfile({
         ...profile,
+        firstName,
+        lastName,
         username,
         avatarDataUrl: pendingAvatarDataUrl
       });
@@ -2177,13 +2422,9 @@
 
       const firstName = elements.firstName.value.trim();
       const lastName = elements.lastName.value.trim();
-      const phone = elements.phone.value.trim();
       const password = elements.password.value;
       if (!firstName || firstName.length > 40 || !lastName || lastName.length > 40) {
         throw new Error('Escribe tu nombre y apellido (hasta 40 caracteres cada uno).');
-      }
-      if (!isValidPhone(phone)) {
-        throw new Error('Escribe un teléfono de 11 dígitos que comience por 04 (ejemplo: 04261234567).');
       }
       if (password.length < 8 || password.length > 128) {
         throw new Error('La contraseña debe tener entre 8 y 128 caracteres.');
@@ -2192,25 +2433,26 @@
         throw new Error('Las contraseñas no coinciden.');
       }
 
+      const recoveryToken = createRecoveryToken(password.length);
       const updatedProfile = validateProfile({
         ...profile,
         firstName,
         lastName,
-        phone,
-        credential: await createPasswordCredential(password)
+        credential: await createPasswordCredential(password),
+        recoveryTokenCredential: await createRecoveryTokenCredential(recoveryToken)
       });
       localStorage.setItem(optionalPasswordMigrationStorageKey, 'true');
       localStorage.setItem(profileStorageKey, JSON.stringify(updatedProfile));
       syncNotice = 'Contraseña configurada. La sesión se bloqueará ahora.';
       setSecuritySetupMode(false, true, true);
       navigateProfile('close');
-      lockSession();
       try {
         recordProfileHistoryEvent('password_changed');
       } catch (error) {
         console.error('La contraseña se activó, pero no se pudo registrar el cambio en el historial.', error);
       }
       void syncStoredBackupFromLocalData();
+      showRecoveryToken(recoveryToken, () => lockSession());
     } catch (error) {
       elements.securityStatus.textContent = `No se pudo activar la contraseña: ${error.message}`;
     } finally {

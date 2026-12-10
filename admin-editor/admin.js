@@ -11,7 +11,8 @@ const elements = {
   authenticationPanel: document.getElementById('authenticationPanel'),
   messagesPanel: document.getElementById('messagesPanel'),
   accountEmail: document.getElementById('accountEmailInput'),
-  accountPhone: document.getElementById('accountPhoneInput'),
+  accountFirstName: document.getElementById('accountFirstNameInput'),
+  accountLastName: document.getElementById('accountLastNameInput'),
   pasteRegistrationMessage: document.getElementById('pasteRegistrationMessageButton'),
   approveAccount: document.getElementById('approveAccountButton'),
   denyAccount: document.getElementById('denyAccountButton'),
@@ -249,7 +250,8 @@ function setConnected(value) {
   elements.resource.disabled = !value || resources.length === 0;
   elements.navigation.hidden = !value;
   elements.accountEmail.disabled = !value;
-  elements.accountPhone.disabled = !value;
+  elements.accountFirstName.disabled = !value;
+  elements.accountLastName.disabled = !value;
   elements.pasteRegistrationMessage.disabled = !value;
   elements.approveAccount.disabled = !value;
   elements.denyAccount.disabled = !value;
@@ -281,7 +283,8 @@ function setConnected(value) {
     registrationRecords = { users: [], denied: [], messages: [] };
     recoveryCodes = [];
     elements.accountEmail.value = '';
-    elements.accountPhone.value = '';
+    elements.accountFirstName.value = '';
+    elements.accountLastName.value = '';
     elements.accountSummary.textContent = '';
     elements.approvedAccountsList.replaceChildren();
     elements.recoveryEmail.value = '';
@@ -654,7 +657,8 @@ function renderApprovedAccounts() {
     const item = document.createElement('li');
     const copy = document.createElement('span');
     copy.className = 'registration-item-copy';
-    copy.textContent = account.phone ? `${account.email} · ${account.phone}` : account.email;
+    const displayName = [account.firstName, account.lastName].filter(Boolean).join(' ');
+    copy.textContent = displayName ? `${displayName} · ${account.email}` : account.email;
     const removeButton = document.createElement('button');
     removeButton.className = 'button button-danger';
     removeButton.type = 'button';
@@ -703,25 +707,26 @@ async function pasteRegistrationMessage() {
   try {
     const message = await navigator.clipboard.readText();
     const email = message.match(/^\s*(?:Correo|Email)\s*:\s*([^\s]+)\s*$/im)?.[1];
-    const phone = message.match(/^\s*Tel[eé]fono\s*:\s*([+()\d\s-]+)\s*$/im)?.[1]?.replace(/\D/g, '');
+    const firstName = message.match(/^\s*Nombre\s*:\s*(.+)\s*$/im)?.[1]?.trim() || '';
+    const lastName = message.match(/^\s*Apellidos?\s*:\s*(.+)\s*$/im)?.[1]?.trim() || '';
 
-    if (!email) {
-      setAccountStatus('No se encontró la línea «Correo:» en el mensaje. No se modificaron los campos.', 'error');
+    if (!email || !firstName || !lastName) {
+      setAccountStatus('No se encontraron las líneas «Correo:», «Nombre:» y «Apellidos:» en el mensaje. No se modificaron los campos.', 'error');
       return;
     }
 
     elements.accountEmail.value = email.trim().toLowerCase();
-    elements.accountPhone.value = phone || '';
-    if (!elements.accountEmail.checkValidity() || !elements.accountPhone.checkValidity()) {
-      setAccountStatus('Se pegaron los datos, pero el correo o el teléfono opcional no tiene un formato válido. Revísalos antes de continuar.', 'error');
+    elements.accountFirstName.value = firstName;
+    elements.accountLastName.value = lastName;
+    if (
+      !elements.accountEmail.checkValidity() ||
+      !elements.accountFirstName.checkValidity() ||
+      !elements.accountLastName.checkValidity()
+    ) {
+      setAccountStatus('Se pegaron los datos, pero el correo, el nombre o los apellidos no tienen un formato válido. Revísalos antes de continuar.', 'error');
       return;
     }
-    setAccountStatus(
-      phone
-        ? 'Correo y teléfono copiados del mensaje. Revisa los datos antes de aprobar o negar la cuenta.'
-        : 'Correo copiado del mensaje. El teléfono es opcional; revisa el correo antes de aprobar o negar la cuenta.',
-      'success'
-    );
+    setAccountStatus('Correo, nombre y apellidos copiados del mensaje. Revisa los datos antes de aprobar o negar la cuenta.', 'success');
   } catch (error) {
     setAccountStatus(`No se pudo leer el portapapeles: ${error.message}`, 'error');
   } finally {
@@ -764,8 +769,7 @@ async function removeApprovedAccount(account) {
       method: 'POST',
       body: JSON.stringify({
         action: 'remove',
-        email: account.email,
-        phone: account.phone
+        email: account.email
       })
     });
     const refreshed = await loadRegistrationRecords();
@@ -782,10 +786,17 @@ async function removeApprovedAccount(account) {
 
 async function submitAccountDecision(action) {
   if (!connected) return;
-  if (!elements.accountEmail.reportValidity() || !elements.accountPhone.reportValidity()) return;
+  if (
+    !elements.accountEmail.reportValidity() ||
+    (action !== 'remove' && (
+      !elements.accountFirstName.reportValidity() ||
+      !elements.accountLastName.reportValidity()
+    ))
+  ) return;
 
   const email = elements.accountEmail.value.trim().toLowerCase();
-  const phone = elements.accountPhone.value.replace(/\D/g, '');
+  const firstName = elements.accountFirstName.value.trim();
+  const lastName = elements.accountLastName.value.trim();
   if (action === 'deny' && !window.confirm(
     `¿Negar la solicitud de ${email}? La app mostrará el aviso de cuenta negada.`
   )) {
@@ -799,7 +810,7 @@ async function submitAccountDecision(action) {
   try {
     const result = await api('/api/registration-decision', {
       method: 'POST',
-      body: JSON.stringify({ action, email, phone })
+      body: JSON.stringify({ action, email, firstName, lastName })
     });
     const refreshed = await loadRegistrationRecords();
     setAccountStatus(
@@ -809,7 +820,8 @@ async function submitAccountDecision(action) {
       'success'
     );
     elements.accountEmail.value = '';
-    elements.accountPhone.value = '';
+    elements.accountFirstName.value = '';
+    elements.accountLastName.value = '';
   } catch (error) {
     setAccountStatus(error.message, 'error');
   } finally {

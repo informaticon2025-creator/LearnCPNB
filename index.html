@@ -29,7 +29,7 @@
   <meta name="twitter:image" content="https://learncpnb.vercel.app/assets/cpnb-emblem.png">
 
   <!-- Estilos e Iconos -->
-  <link rel="stylesheet" href="style/css.css?v=167">
+  <link rel="stylesheet" href="style/css.css?v=168">
   <link rel="icon" type="image/png" href="./icon.png">
 
   <!-- Scripts -->
@@ -362,16 +362,24 @@
               <input id="userProfileEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
             </label>
             <p class="user-profile-registration-note">
-              Solo usaremos tu correo para comunicarnos contigo sobre novedades. Puedes usar la aplicación sin crear una cuenta.
+              Usaremos tu correo para gestionar la verificación y enviarte comunicaciones. En el siguiente paso pediremos tu nombre y apellidos. Puedes usar la aplicación sin crear una cuenta.
             </p>
           </div>
           <div class="user-profile-readonly-details" id="userProfileReadonlyDetails" hidden>
             <div><span>Correo electrónico</span><strong id="userProfileReadonlyEmail"></strong></div>
+            <label class="user-profile-field" for="userProfileRegistrationFirstName">
+              Nombre
+              <input id="userProfileRegistrationFirstName" name="registrationFirstName" type="text" maxlength="40" autocomplete="given-name">
+            </label>
+            <label class="user-profile-field" for="userProfileRegistrationLastName">
+              Apellidos
+              <input id="userProfileRegistrationLastName" name="registrationLastName" type="text" maxlength="40" autocomplete="family-name">
+            </label>
             <label class="user-profile-field" for="userProfileUsername">
               Nombre de usuario
               <input id="userProfileUsername" name="username" type="text" maxlength="30" autocomplete="nickname" placeholder="Elige cómo quieres aparecer">
             </label>
-            <p class="user-profile-registration-note" id="userProfileRegistrationNote">Puedes añadir una foto y un nombre de usuario. El nombre de usuario también se compartirá con administración por correo.</p>
+            <p class="user-profile-registration-note" id="userProfileRegistrationNote">Completa tu nombre, apellidos, nombre de usuario y foto para enviar la solicitud.</p>
           </div>
           <button class="user-profile-secondary-button" id="userProfileSecurityButton" type="button" hidden>Seguridad: configurar contraseña</button>
           <dialog class="user-profile-security-dialog" id="userProfileSecurityDialog" aria-labelledby="userProfileSecurityTitle">
@@ -385,12 +393,8 @@
                 <input id="userProfileFirstName" name="firstName" type="text" maxlength="40" autocomplete="given-name">
               </label>
               <label class="user-profile-field" for="userProfileLastName">
-                Apellido
+                Apellidos
                 <input id="userProfileLastName" name="lastName" type="text" maxlength="40" autocomplete="family-name">
-              </label>
-              <label class="user-profile-field user-profile-field-wide" for="userProfilePhone">
-                Teléfono
-                <input id="userProfilePhone" name="phone" type="tel" maxlength="11" pattern="04[0-9]{9}" placeholder="04261234567" autocomplete="tel">
               </label>
             </div>
             <div class="user-profile-password-fields">
@@ -422,7 +426,7 @@
               </div>
             </div>
             <p class="user-profile-security-status" id="userProfileSecurityStatus" role="status" aria-live="polite"></p>
-            <p>La contraseña se guarda como verificador local, nunca en texto plano. Esta cuenta no sincroniza datos con un servidor.</p>
+            <p>La contraseña y el token de recuperación se guardan como verificadores locales, nunca en texto plano. Guarda el token que se mostrará al crear la contraseña.</p>
             <button class="user-profile-submit" id="userProfileSaveSecurityButton" type="submit">Guardar y bloquear con contraseña</button>
             <button class="user-profile-secondary-button" id="userProfileCancelSecurityButton" type="button">Cancelar</button>
           </dialog>
@@ -708,7 +712,7 @@ Tu Aprendes Policia Nacional Bolivariano en tu espacio donde podras practicar po
   <script src="interaction/practice-lives.js"></script>
   <script src="interaction/inter.js?v=48"></script>
   <script src="interaction/emailjs.js?v=1"></script>
-  <script src="interaction/user-profile.js?v=47"></script>
+  <script src="interaction/user-profile.js?v=49"></script>
   <script>
 (function(orrx){
 var d = document,

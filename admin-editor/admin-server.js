@@ -249,21 +249,29 @@ function normalizeRegistrationEntries(entries, label) {
     if (
       !entry ||
       typeof entry.email !== 'string' ||
-      (entry.phone !== undefined && typeof entry.phone !== 'string')
+      (entry.phone !== undefined && typeof entry.phone !== 'string') ||
+      (entry.firstName !== undefined && typeof entry.firstName !== 'string') ||
+      (entry.lastName !== undefined && typeof entry.lastName !== 'string')
     ) {
       throw new HttpError(502, `Hay una entrada inválida en ${label} de notRepeatUser.json.`);
     }
 
     const email = entry.email.trim().toLowerCase();
-    const phone = typeof entry.phone === 'string' ? entry.phone.replace(/\D/g, '') : '';
-    if (!email && !phone) return [];
+    const firstName = typeof entry.firstName === 'string' ? entry.firstName.trim() : '';
+    const lastName = typeof entry.lastName === 'string' ? entry.lastName.trim() : '';
+    if (!email) return [];
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      (phone && !/^04\d{9}$/.test(phone))
+      firstName.length > 40 ||
+      lastName.length > 40
     ) {
-      throw new HttpError(502, `Hay un correo o teléfono inválido en ${label} de notRepeatUser.json.`);
+      throw new HttpError(502, `Hay un correo o nombre inválido en ${label} de notRepeatUser.json.`);
     }
-    return [{ email, ...(phone ? { phone } : {}) }];
+    return [{
+      email,
+      ...(firstName ? { firstName } : {}),
+      ...(lastName ? { lastName } : {})
+    }];
   });
 }
 
@@ -349,31 +357,31 @@ async function saveRegistrationDecision(body) {
     throw new HttpError(400, 'Selecciona aprobar, negar o quitar una cuenta.');
   }
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  const phone = typeof body.phone === 'string' ? body.phone.replace(/\D/g, '') : '';
+  const firstName = typeof body.firstName === 'string' ? body.firstName.trim() : '';
+  const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : '';
   if (
     email.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    (phone && !/^04\d{9}$/.test(phone))
+    (body.action !== 'remove' && (
+      !firstName ||
+      firstName.length > 40 ||
+      !lastName ||
+      lastName.length > 40
+    ))
   ) {
-    throw new HttpError(400, 'Ingresa un correo válido y, si añades un teléfono, uno venezolano de 11 dígitos que comience por 04.');
+    throw new HttpError(400, 'Ingresa un correo, nombre y apellidos válidos.');
   }
 
   const { records, sha } = await getRegistrationRegistry();
   const isSameAccount = record => record.email === email;
   if (body.action === 'approve') {
-    const conflict = records.users.some(record =>
-      phone && record.email !== email && record.phone === phone
-    );
-    if (conflict) {
-      throw new HttpError(409, 'El teléfono ya está asociado a otra cuenta aprobada.');
-    }
     records.users = records.users.filter(record => !isSameAccount(record));
-    records.users.push({ email, ...(phone ? { phone } : {}) });
+    records.users.push({ email, firstName, lastName });
     records.denied = records.denied.filter(record => !isSameAccount(record));
   } else if (body.action === 'deny') {
     records.users = records.users.filter(record => !isSameAccount(record));
     records.denied = records.denied.filter(record => !isSameAccount(record));
-    records.denied.push({ email, ...(phone ? { phone } : {}) });
+    records.denied.push({ email, firstName, lastName });
   } else {
     const remainingUsers = records.users.filter(record => !isSameAccount(record));
     if (remainingUsers.length === records.users.length) {

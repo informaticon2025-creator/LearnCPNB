@@ -137,15 +137,19 @@
           </div>
           <button class="button button-secondary" id="refreshAccountsButton" type="button" disabled>Actualizar</button>
         </div>
-        <p class="help">Aprueba o niega la solicitud usando el correo del usuario. El teléfono es opcional; se conserva en registros antiguos cuando está disponible.</p>
+        <p class="help">Aprueba o niega la solicitud usando el correo, nombre y apellidos del usuario.</p>
         <div class="account-form">
           <div>
             <label for="accountEmailInput">Correo electrónico</label>
             <input id="accountEmailInput" type="email" maxlength="254" autocomplete="off" required disabled>
           </div>
           <div>
-            <label for="accountPhoneInput">Teléfono (opcional)</label>
-            <input id="accountPhoneInput" type="tel" maxlength="11" pattern="04[0-9]{9}" placeholder="04261234567" autocomplete="off" disabled>
+            <label for="accountFirstNameInput">Nombre</label>
+            <input id="accountFirstNameInput" type="text" maxlength="40" autocomplete="off" required disabled>
+          </div>
+          <div>
+            <label for="accountLastNameInput">Apellidos</label>
+            <input id="accountLastNameInput" type="text" maxlength="40" autocomplete="off" required disabled>
           </div>
         </div>
         <div class="account-actions">
