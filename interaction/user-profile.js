@@ -54,6 +54,7 @@
     securityStatus: document.getElementById('userProfileSecurityStatus'),
     detailsSection: document.getElementById('userProfileDetailsSection'),
     approvalSection: document.getElementById('userProfileApproval'),
+    passkeyButton: document.getElementById('userProfilePasskeyButton'),
     approvalMessage: document.getElementById('userProfileApprovalMessage'),
     approvalCountdown: document.getElementById('userProfileApprovalCountdown'),
     approvalContinueButton: document.getElementById('userProfileApprovalContinueButton'),
@@ -104,6 +105,7 @@
   const weeklyFeedbackNextAtStorageKey = 'learncpnb-weekly-feedback-next-at-v1';
   const weeklyFeedbackShownSessionKey = 'learncpnb-weekly-feedback-shown-session-v1';
   const passwordRecoveryStorageKey = 'learncpnb-password-recovery-request-v1';
+  const passkeyStorageKey = 'learncpnb-passkey-v1';
   const appMessageDismissalStorageKey = 'learncpnb-dismissed-app-messages-v1';
   const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
   const fontSizeStorageKey = 'learncpnb-font-size';
@@ -492,6 +494,7 @@
     const backButton = document.createElement('button');
     backButton.className = 'session-lock-back';
     backButton.type = 'button';
+    backButton.hidden = true;
     backButton.setAttribute('aria-label', 'Regresar al inicio');
     backButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7"></path></svg>';
     backButton.addEventListener('click', () => {
@@ -556,6 +559,14 @@
     loginSubmit.className = 'session-lock-submit';
     loginSubmit.type = 'submit';
     loginSubmit.textContent = 'Iniciar sesión';
+    const passkeyButton = document.createElement('button');
+    passkeyButton.className = 'session-lock-submit session-lock-passkey-button';
+    passkeyButton.type = 'button';
+    passkeyButton.textContent = 'Ingresar con huella';
+    passkeyButton.hidden = true;
+    passkeyButton.addEventListener('click', () => {
+      void handleSessionUnlockWithPasskey(passkeyButton);
+    });
     const forgotPasswordButton = document.createElement('button');
     forgotPasswordButton.className = 'session-lock-link';
     forgotPasswordButton.type = 'button';
@@ -575,6 +586,7 @@
       forgotPasswordButton,
       sessionLockRegisterButton,
       sessionLockStatus,
+      passkeyButton,
       loginSubmit
     );
     sessionLockLoginForm.addEventListener('submit', event => {
@@ -748,7 +760,281 @@
     card.append(backButton, brand, sessionLockHeading, sessionLockDescription, sessionLockLoginForm, sessionRecoveryForm);
     dialog.appendChild(card);
     document.body.appendChild(dialog);
+    updateSessionPasskeyButton(passkeyButton);
     return dialog;
+  }
+
+  function base64UrlEncode(value) {
+    const bytes = value instanceof ArrayBuffer ? new Uint8Array(value) : new Uint8Array(value);
+    let binary = '';
+    bytes.forEach(byte => {
+      binary += String.fromCharCode(byte);
+    });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function base64UrlDecode(value) {
+    const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes.buffer;
+  }
+
+  function readPasskey() {
+    try {
+      const value = JSON.parse(localStorage.getItem(passkeyStorageKey));
+      return value && typeof value.credentialId === 'string' && typeof value.email === 'string'
+        ? value
+        : null;
+    } catch (error) {
+      console.error('No se pudo leer la configuración biométrica.', error);
+      return null;
+    }
+  }
+
+  function hasSessionPasskey(profile) {
+    const passkey = readPasskey();
+    return Boolean(profile && passkey && passkey.email === profile.email);
+  }
+
+  function hasSessionUnlockMethod(profile) {
+    return Boolean(profile && (profile.credential || hasSessionPasskey(profile)));
+  }
+
+  function isPasskeyAvailable() {
+    return window.isSecureContext &&
+      window.PublicKeyCredential &&
+      typeof navigator.credentials?.create === 'function' &&
+      typeof navigator.credentials?.get === 'function';
+  }
+
+  function updateSessionPasskeyButton(button) {
+    if (!button) return;
+    const profile = readProfile();
+    const passkey = readPasskey();
+    button.hidden = !isPasskeyAvailable() ||
+      !profile ||
+      !passkey ||
+      passkey.email !== profile.email;
+  }
+
+  async function configurePasskey() {
+    if (!isPasskeyAvailable()) {
+      throw new Error('La huella no está disponible en este navegador. Usa HTTPS y un navegador compatible.');
+    }
+    const profile = readProfile();
+    if (!profile) throw new Error('Primero crea tu cuenta para configurar la huella.');
+
+    const userId = new TextEncoder().encode(profile.email);
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const credential = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'LearnPNB', id: window.location.hostname },
+        user: {
+          id: userId,
+          name: profile.email,
+          displayName: profile.username || `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || profile.email
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          residentKey: 'preferred',
+          requireResidentKey: false,
+          userVerification: 'required'
+        },
+        timeout: 60000,
+        attestation: 'none'
+      }
+    });
+    if (!credential) throw new Error('No se pudo configurar la huella.');
+
+    localStorage.setItem(passkeyStorageKey, JSON.stringify({
+      email: profile.email,
+      credentialId: base64UrlEncode(credential.rawId),
+      createdAt: Date.now()
+    }));
+  }
+
+  function showMandatorySecuritySetup() {
+    if (sessionLockDialog?.open) sessionLockDialog.close();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'session-lock-dialog';
+    dialog.setAttribute('aria-labelledby', 'securitySetupHeading');
+    dialog.addEventListener('cancel', event => event.preventDefault());
+
+    const card = document.createElement('section');
+    card.className = 'session-lock-card loading-content';
+    const heading = document.createElement('h1');
+    heading.className = 'session-lock-heading';
+    heading.id = 'securitySetupHeading';
+    heading.textContent = 'Protege tu cuenta';
+    const description = document.createElement('p');
+    description.className = 'session-lock-copy loading-message';
+    description.textContent = 'Antes de entrar a LearnPNB, configura una contraseña o la huella de este dispositivo.';
+    const form = document.createElement('form');
+    form.className = 'session-lock-form';
+    const passwordLabel = document.createElement('label');
+    passwordLabel.className = 'session-lock-label';
+    passwordLabel.textContent = 'Contraseña (mínimo 8 caracteres)';
+    const passwordInput = document.createElement('input');
+    passwordInput.className = 'session-lock-input';
+    passwordInput.type = 'password';
+    passwordInput.autocomplete = 'new-password';
+    passwordInput.minLength = 8;
+    passwordInput.maxLength = 128;
+    passwordInput.required = true;
+    passwordLabel.appendChild(passwordInput);
+    const confirmLabel = document.createElement('label');
+    confirmLabel.className = 'session-lock-label';
+    confirmLabel.textContent = 'Confirma la contraseña';
+    const confirmInput = document.createElement('input');
+    confirmInput.className = 'session-lock-input';
+    confirmInput.type = 'password';
+    confirmInput.autocomplete = 'new-password';
+    confirmInput.minLength = 8;
+    confirmInput.maxLength = 128;
+    confirmInput.required = true;
+    confirmLabel.appendChild(confirmInput);
+    const status = document.createElement('p');
+    status.className = 'session-lock-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    const passwordButton = document.createElement('button');
+    passwordButton.className = 'session-lock-submit';
+    passwordButton.type = 'submit';
+    passwordButton.textContent = 'Guardar contraseña';
+    form.append(passwordLabel, confirmLabel, status, passwordButton);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      void (async () => {
+        passwordButton.disabled = true;
+        try {
+          const profile = readProfile();
+          if (!profile) throw new Error('No se encontró el perfil de esta cuenta.');
+          if (passwordInput.value.length < 8 || passwordInput.value.length > 128) {
+            throw new Error('La contraseña debe tener entre 8 y 128 caracteres.');
+          }
+          if (passwordInput.value !== confirmInput.value) {
+            throw new Error('Las contraseñas no coinciden.');
+          }
+          const token = createRecoveryToken(passwordInput.value.length);
+          const protectedProfile = validateProfile({
+            ...profile,
+            credential: await createPasswordCredential(passwordInput.value),
+            recoveryTokenCredential: await createRecoveryTokenCredential(token)
+          });
+          localStorage.setItem(profileStorageKey, JSON.stringify(protectedProfile));
+          try {
+            recordProfileHistoryEvent('password_changed');
+          } catch (error) {
+            console.error('La contraseña quedó guardada, pero no se pudo registrar el cambio en el historial.', error);
+          }
+          void syncStoredBackupFromLocalData();
+          dialog.close();
+          showRecoveryToken(token, () => {
+            lockSession();
+            showSessionLock(sessionLockMessage);
+          });
+        } catch (error) {
+          status.textContent = `No se pudo proteger la cuenta: ${error.message}`;
+        } finally {
+          passwordButton.disabled = false;
+        }
+      })();
+    });
+
+    if (isPasskeyAvailable()) {
+      const passkeyButton = document.createElement('button');
+      passkeyButton.className = 'session-lock-submit session-lock-passkey-button';
+      passkeyButton.type = 'button';
+      passkeyButton.textContent = 'Configurar huella';
+      passkeyButton.addEventListener('click', () => {
+        passkeyButton.disabled = true;
+        void configurePasskey()
+          .then(() => {
+            dialog.close();
+            lockSession();
+            showSessionLock(sessionLockMessage);
+          })
+          .catch(error => {
+            status.textContent = error.name === 'NotAllowedError'
+              ? 'La configuración biométrica fue cancelada.'
+              : `No se pudo configurar la huella: ${error.message}`;
+          })
+          .finally(() => {
+            passkeyButton.disabled = false;
+          });
+      });
+      form.appendChild(passkeyButton);
+    }
+
+    card.append(heading, description, form);
+    dialog.appendChild(card);
+    document.body.appendChild(dialog);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    dialog.showModal();
+    passwordInput.focus();
+  }
+
+  async function handleSessionUnlockWithPasskey(submit) {
+    if (!sessionLocked) return;
+    submit.disabled = true;
+    sessionLockStatus.classList.remove('is-success');
+    sessionLockStatus.textContent = 'Esperando verificación biométrica...';
+    try {
+      if (!isPasskeyAvailable()) throw new Error('La huella no está disponible en este navegador.');
+      const profile = readProfile();
+      const passkey = readPasskey();
+      if (!profile || !passkey) throw new Error('Primero configura el acceso con huella desde tu perfil.');
+      if (passkey.email !== profile.email) throw new Error('La huella configurada pertenece a otra cuenta.');
+
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          rpId: window.location.hostname,
+          allowCredentials: [{
+            type: 'public-key',
+            id: base64UrlDecode(passkey.credentialId),
+            transports: ['internal']
+          }],
+          timeout: 60000,
+          userVerification: 'required'
+        }
+      });
+      if (!assertion) throw new Error('No se pudo verificar la huella.');
+
+      sessionLockStatus.textContent = 'Huella verificada.';
+      sessionLockStatus.classList.add('is-success');
+      sessionRecoveryRequest = null;
+      try {
+        localStorage.removeItem(passwordRecoveryStorageKey);
+      } catch (error) {
+        console.error('No se pudo limpiar el estado de recuperación.', error);
+      }
+      startAuthenticatedSession();
+      void retryPendingRegistrationEmail();
+      if (openProfileAfterLogin) {
+        openProfileAfterLogin = false;
+        populateForm();
+        navigateProfile('open');
+      }
+    } catch (error) {
+      console.error(error);
+      sessionLockStatus.textContent = error.name === 'NotAllowedError'
+        ? 'La verificación biométrica fue cancelada.'
+        : `No se pudo verificar la huella: ${error.message}`;
+    } finally {
+      submit.disabled = false;
+    }
   }
 
   async function handleSessionUnlock(event, submit) {
@@ -1064,9 +1350,12 @@
     if (!sessionLockDialog) sessionLockDialog = createSessionLockDialog();
     sessionLockLoginForm.hidden = false;
     sessionRecoveryForm.hidden = true;
+    const hasPasskey = hasSessionPasskey(readProfile());
     sessionLockDescription.textContent = allowRegistration
       ? 'Inicia sesión con tu correo y contraseña. Si aún no tienes una cuenta, puedes registrarte.'
-      : 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
+      : hasPasskey
+        ? 'Tu sesión está bloqueada. Ingresa con tu contraseña o con la huella configurada.'
+        : 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
     sessionLockRegisterButton.hidden = !allowRegistration;
     sessionLockEmailInput.value = '';
     sessionLockPasswordInput.value = '';
@@ -1108,14 +1397,19 @@
     } catch (error) {
       console.error('No se pudo comprobar la protección de la sesión.', error);
     }
-    if (profile && !profile.credential) {
-      sessionLocked = false;
+    if (profile && !hasSessionUnlockMethod(profile)) {
+      sessionLocked = true;
+      sessionLockMessage = 'Configura una contraseña o huella para proteger tu cuenta.';
+      sessionStorage.removeItem(sessionUnlockedStorageKey);
+      sessionStorage.removeItem(sessionLastActivityStorageKey);
+      showMandatorySecuritySetup();
       return;
     }
     sessionLocked = true;
-    sessionLockMessage = 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
+    sessionLockMessage = 'Tu sesión está bloqueada. Ingresa tu correo y contraseña o usa la huella configurada.';
     sessionStorage.removeItem(sessionUnlockedStorageKey);
     sessionStorage.removeItem(sessionLastActivityStorageKey);
+    showSessionLock(sessionLockMessage);
   }
 
   function scheduleSessionLock() {
@@ -1128,7 +1422,7 @@
       console.error('No se pudo comprobar la protección de la sesión.', error);
       return;
     }
-    if (!profile || !profile.credential) return;
+    if (!profile || !hasSessionUnlockMethod(profile)) return;
     const remaining = sessionIdleTimeout - (Date.now() - sessionLastActivityAt);
     if (remaining <= 0) {
       lockSession();
@@ -1268,10 +1562,12 @@
       return;
     }
     installSessionActivityTracking();
-    if (!profile.credential) {
-      sessionLocked = false;
+    if (!hasSessionUnlockMethod(profile)) {
+      sessionLocked = true;
+      sessionLockMessage = 'Configura una contraseña o huella para proteger tu cuenta.';
       sessionStorage.removeItem(sessionUnlockedStorageKey);
       sessionStorage.removeItem(sessionLastActivityStorageKey);
+      showMandatorySecuritySetup();
       return;
     }
     const isUnlocked = sessionStorage.getItem(sessionUnlockedStorageKey) === 'true';
@@ -1282,6 +1578,7 @@
       sessionLockMessage = 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
       sessionStorage.removeItem(sessionUnlockedStorageKey);
       sessionStorage.removeItem(sessionLastActivityStorageKey);
+      showSessionLock(sessionLockMessage);
       return;
     }
     sessionLastActivityAt = lastActivityAt;
@@ -1332,6 +1629,7 @@
     elements.submitButton.hidden = false;
     elements.cancelButton.hidden = isRegistration;
     elements.securityButton.hidden = !hasProfile;
+    elements.passkeyButton.hidden = !hasProfile;
     elements.detailsTitle.textContent = isRegistration ? 'Correo electrónico' : 'Datos de la cuenta';
     elements.readonlyDetails.hidden = !hasProfile;
     elements.currentRank.hidden = !hasProfile;
@@ -1356,6 +1654,7 @@
     elements.username.required = true;
     elements.registrationNote.textContent = 'Escribe tu nombre y apellidos, sube una foto y elige un nombre de usuario para enviar la solicitud.';
     elements.securityButton.hidden = true;
+    elements.passkeyButton.hidden = true;
     elements.currentRank.hidden = true;
     elements.progressSection.hidden = true;
     elements.preferencesSection.hidden = true;
@@ -1379,6 +1678,7 @@
     if (isActive) elements.securityStatus.textContent = '';
     elements.readonlyDetails.hidden = !hasProfile;
     elements.securityButton.hidden = !hasProfile || isActive || passwordProtected;
+    elements.passkeyButton.hidden = !hasProfile || isActive;
     elements.securityDialog.querySelectorAll('input, button').forEach(field => {
       field.disabled = !isActive;
     });
@@ -2222,7 +2522,10 @@
     } catch (error) {
       console.error('No se pudo registrar la aprobación de la cuenta.', error);
     }
-    startAuthenticatedSession();
+    sessionLocked = true;
+    sessionLockMessage = 'Configura una contraseña o huella para proteger tu cuenta.';
+    sessionStorage.removeItem(sessionUnlockedStorageKey);
+    sessionStorage.removeItem(sessionLastActivityStorageKey);
     if (hasProfileUi) {
       elements.approvalSection.hidden = true;
       elements.approvalContinueButton.hidden = true;
@@ -2232,10 +2535,10 @@
       profileView.classList.remove('is-registration');
       populateForm();
       navigateProfile('close');
-      if (typeof window.showWelcomeDialog === 'function') window.showWelcomeDialog();
     } else {
       updateHeaderAvatarFromProfile();
     }
+    showMandatorySecuritySetup();
     void syncStoredBackupFromLocalData();
   }
 
@@ -3019,6 +3322,17 @@
     } catch (error) {
       setStatus(error.message, 'error');
     }
+  });
+
+  elements.passkeyButton.addEventListener('click', () => {
+    void configurePasskey()
+      .then(() => {
+        setStatus('Huella configurada. La app se bloqueará ahora.', 'success');
+        lockSession();
+      })
+      .catch(error => setStatus(error.name === 'NotAllowedError'
+        ? 'La configuración biométrica fue cancelada.'
+        : `No se pudo configurar la huella: ${error.message}`, 'error'));
   });
 
   elements.cancelSecurityButton.addEventListener('click', () => {

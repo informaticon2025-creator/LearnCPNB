@@ -1122,6 +1122,19 @@ html.color-inverted .session-lock-status.is-success {
   cursor: wait;
 }
 
+.session-lock-passkey-button {
+  margin-top: 2px;
+  background: #ffffff;
+  color: var(--accent-color);
+  border: 1px solid var(--accent-color);
+}
+
+.session-lock-passkey-button:hover,
+.session-lock-passkey-button:focus-visible {
+  background: #edf4ff;
+  color: var(--accent-hover);
+}
+
 html.color-inverted .session-lock-submit {
   color: #0b1f4b;
 }
