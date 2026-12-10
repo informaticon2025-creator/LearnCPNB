@@ -218,6 +218,7 @@ const normalizeText = value => value.toLowerCase().normalize('NFD').replace(/[\u
 const practiceLives = window.LearnCPNBPracticeLives;
 const practiceLivesStorageKey = practiceLives.storageKey;
 const maxPracticeLives = practiceLives.maxLives;
+const freePracticeLevelLimit = 40;
 let practiceLivesRefreshTimeout;
 let practiceRoutePromotions = [];
 let practiceMapResizeTimeout;
@@ -225,6 +226,15 @@ let latestPracticeMapState;
 let practiceMapResizeHandlerAttached = false;
 const prefetchedPracticeIds = new Set();
 let initialPracticePrefetchStarted = false;
+
+function practiceLevelRequiresRegistration(practiceIndex) {
+  return practiceIndex >= freePracticeLevelLimit &&
+    !window.LearnCPNBProfile.hasLocalProfile();
+}
+
+function redirectToOfficialRegistration() {
+  window.LearnCPNBProfile.redirectToOfficialRegistration();
+}
 
 function openPracticeActivity(promoId, keyPractice = false) {
   const savedCompletedPromos = localStorage.getItem('learncpnb-completed-promos-v2');
@@ -249,6 +259,13 @@ function openPracticeActivity(promoId, keyPractice = false) {
   ) {
     document.getElementById('practiceMapStatus').textContent =
       'Completa el escudo disponible para desbloquear la siguiente actividad.';
+    return;
+  }
+  const practiceIndex = keyPractice
+    ? practiceRoutePromotions.length
+    : practiceRoutePromotions.findIndex(practice => practice.promoId === promoId);
+  if (!keyPractice && practiceLevelRequiresRegistration(practiceIndex)) {
+    redirectToOfficialRegistration();
     return;
   }
 
@@ -610,7 +627,14 @@ function renderPromoCatalog(promotions) {
   const firstIncompletePromoId = practicePromotions.find(
     item => !completedPromoIds.includes(item.promoId)
   )?.promoId;
-  if (!initialPracticePrefetchStarted && firstIncompletePromoId !== undefined) {
+  const firstIncompleteIndex = practicePromotions.findIndex(
+    item => item.promoId === firstIncompletePromoId
+  );
+  if (
+    !initialPracticePrefetchStarted &&
+    firstIncompletePromoId !== undefined &&
+    !practiceLevelRequiresRegistration(firstIncompleteIndex)
+  ) {
     initialPracticePrefetchStarted = true;
     prefetchPracticeActivity(firstIncompletePromoId);
   }
@@ -886,13 +910,20 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
     const sectionActivity = sectionPractices.find(practice =>
       practice.keyPractice ? firstIncompletePromoId === undefined : practice.id === firstIncompletePromoId
     );
+    const sectionActivityIndex = sectionActivity?.keyPractice
+      ? practices.length
+      : practices.findIndex(practice => practice.promoId === sectionActivity?.id);
+    const sectionActivityRequiresRegistration = sectionActivity &&
+      !sectionActivity.keyPractice &&
+      practiceLevelRequiresRegistration(sectionActivityIndex);
     routeNodes.push({
       type: 'section',
       name,
       practices: sectionPractices,
       completedInSection,
       sectionActivity,
-      sectionUnlocked: Boolean(sectionActivity),
+      sectionUnlocked: Boolean(sectionActivity) && !sectionActivityRequiresRegistration,
+      sectionActivityRequiresRegistration,
       sectionCompleted: sectionPractices.every(practice => practice.completed)
     });
     sectionPractices.forEach(practice => routeNodes.push({ type: 'activity', practice }));
@@ -924,7 +955,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   svgTitle.textContent = 'Recorrido de prácticas en cuadrícula';
   const svgDescription = document.createElementNS(namespace, 'desc');
   svgDescription.id = 'practiceMapSvgDescription';
-  svgDescription.textContent = 'El recorrido serpentea por filas; cada escudo representa una sección y cada punto una actividad. Al final se muestra la próxima ronda premium.';
+  svgDescription.textContent = 'El recorrido serpentea por filas; cada escudo representa una sección y cada punto una actividad. Al completar los primeros 40 niveles se alcanza el rango Oficial y es necesario registrarse para seguir ascendiendo.';
   svg.append(svgTitle, svgDescription);
 
   const roadPath = document.createElementNS(namespace, 'path');
@@ -948,6 +979,7 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
         practices: sectionPractices,
         completedInSection,
         sectionActivity,
+        sectionActivityRequiresRegistration,
         sectionUnlocked,
         sectionCompleted,
         x,
@@ -969,6 +1001,10 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
       sectionShield.setAttribute('aria-disabled', String(!sectionUnlocked));
       const openSection = () => {
         if (!sectionUnlocked) {
+          if (sectionActivityRequiresRegistration) {
+            redirectToOfficialRegistration();
+            return;
+          }
           status.textContent = 'Completa el punto disponible para desbloquear la siguiente actividad.';
           return;
         }
@@ -1024,7 +1060,15 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
     }
 
     const { practice, x, y } = node;
-    const unlocked = practice.keyPractice ? firstIncompletePromoId === undefined : practice.id === firstIncompletePromoId;
+    const practiceIndex = practice.keyPractice
+      ? practices.length
+      : practices.findIndex(item => item.promoId === practice.id);
+    const registrationRequired = !practice.keyPractice &&
+      practice.id === firstIncompletePromoId &&
+      practiceLevelRequiresRegistration(practiceIndex);
+    const unlocked = practice.keyPractice
+      ? firstIncompletePromoId === undefined
+      : practice.id === firstIncompletePromoId && !registrationRequired;
     const marker = document.createElementNS(namespace, 'g');
     marker.classList.add('practice-map-activity');
     if (practice.completed) marker.classList.add('practice-map-activity--completed');
@@ -1036,7 +1080,9 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
         ? `Completada: ${practice.title}`
         : unlocked
           ? `Continuar actividad: ${practice.title}`
-          : `Bloqueada: ${practice.title}. Completa las actividades anteriores.`
+          : registrationRequired
+            ? `Bloqueada: ${practice.title}. Regístrate para seguir ascendiendo.`
+            : `Bloqueada: ${practice.title}. Completa las actividades anteriores.`
     );
     marker.setAttribute('role', practice.completed ? 'img' : 'button');
     if (!practice.completed) {
@@ -1044,6 +1090,10 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
       marker.setAttribute('aria-disabled', String(!unlocked));
       const open = () => {
         if (!unlocked) {
+          if (registrationRequired) {
+            redirectToOfficialRegistration();
+            return;
+          }
           status.textContent = 'Completa el punto disponible para desbloquear la siguiente actividad.';
           return;
         }
@@ -1094,9 +1144,15 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   });
 
   const nextRound = document.createElementNS(namespace, 'g');
+  const canContinueRoute = window.LearnCPNBProfile.hasLocalProfile();
   nextRound.classList.add('practice-map-next-round');
   nextRound.setAttribute('role', 'img');
-  nextRound.setAttribute('aria-label', 'Desbloquea la próxima ronda premium.');
+  nextRound.setAttribute(
+    'aria-label',
+    canContinueRoute
+      ? 'Continúa ascendiendo en LearnPNB.'
+      : 'Regístrate después del nivel 40 para seguir ascendiendo.'
+  );
   nextRound.setAttribute('transform', `translate(${nextRoundX} ${nextRoundY})`);
   const nextRoundBackground = document.createElementNS(namespace, 'rect');
   nextRoundBackground.setAttribute('x', '-130');
@@ -1107,11 +1163,15 @@ function renderPracticeMap(practices, completedPromoIds, firstIncompletePromoId)
   const nextRoundTitle = document.createElementNS(namespace, 'text');
   nextRoundTitle.classList.add('practice-map-next-round-title');
   nextRoundTitle.setAttribute('y', '-3');
-  nextRoundTitle.textContent = 'Desbloquea la próxima ronda';
+  nextRoundTitle.textContent = canContinueRoute
+    ? 'Continúa ascendiendo'
+    : 'Regístrate para seguir ascendiendo';
   const nextRoundLabel = document.createElementNS(namespace, 'text');
   nextRoundLabel.classList.add('practice-map-next-round-label');
   nextRoundLabel.setAttribute('y', '12');
-  nextRoundLabel.textContent = 'PREMIUM · PRÓXIMAMENTE';
+  nextRoundLabel.textContent = canContinueRoute
+    ? 'SIGUIENTE FASE'
+    : 'DESPUÉS DEL NIVEL 40 · OFICIAL';
   nextRound.append(nextRoundBackground, nextRoundTitle, nextRoundLabel);
   svg.appendChild(nextRound);
 

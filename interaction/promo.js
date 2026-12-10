@@ -6,8 +6,9 @@ const completedPromosStorageKey = 'learncpnb-completed-promos-v2';
 const practiceLives = window.LearnCPNBPracticeLives;
 const practiceLivesStorageKey = practiceLives.storageKey;
 const practiceRouteSessionKey = 'learncpnb-practice-route-v2';
-const officialPromotionNotificationKey = 'learncpnb-official-promotion-notified-v1';
+const officialPromotionNotificationKey = 'learncpnb-official-promotion-notified-v2';
 const maxPracticeLives = practiceLives.maxLives;
+const freePracticeLevelLimit = 40;
 let practiceAudioContext;
 
 function playPracticeSound(type) {
@@ -187,8 +188,8 @@ function markPromoCompleted(promoId) {
     localStorage.setItem(completedPromosStorageKey, JSON.stringify(completedIds));
     const completedCount = new Set(completedIds).size;
     if (
-      previousCount < 45 &&
-      completedCount >= 45 &&
+      previousCount < freePracticeLevelLimit &&
+      completedCount >= freePracticeLevelLimit &&
       localStorage.getItem(officialPromotionNotificationKey) !== 'true'
     ) {
       localStorage.setItem(officialPromotionNotificationKey, 'true');
@@ -697,7 +698,9 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
     playPracticeSound(sectionCompleted ? 'section-victory' : 'victory');
     showQuizFeedback(true, () => {
       if (activityCompleted) {
-        if (sectionCompleted) {
+        if (promotion === 'official' && !window.LearnCPNBProfile.hasLocalProfile()) {
+          window.LearnCPNBProfile.redirectToOfficialRegistration();
+        } else if (sectionCompleted) {
           const returnToCatalog = () => {
             const catalogUrl = new URL('index.html', document.baseURI);
             catalogUrl.searchParams.set('view', 'function');
@@ -714,10 +717,10 @@ function renderQuizBlock(block, section, blockIndex, nextPromoId, onComplete, co
         }
       }
     }, promotion === 'official'
-      ? 'Completaste 45 prácticas y avanzaste al rango Oficial.'
+      ? 'Completaste los 40 niveles de la primera fase y alcanzaste el nivel de Oficial.'
       : sectionCompleted ? 'Has completado todas las actividades de esta sección.' : undefined,
     promotion === 'official'
-      ? '¡Felicitaciones! ¡Ya eres Oficial!'
+      ? '¡Felicitaciones! Has alcanzado el nivel de Oficial.'
       : sectionCompleted ? `¡Completaste ${completionContext.sectionName}!` : undefined);
     status.textContent = `Resultado: ${block.preguntas.length} de ${block.preguntas.length} respuestas correctas.` +
       (pointsSaveFailed ? ' No se pudieron guardar los puntos estrella de una o más respuestas.' : '');
@@ -1078,6 +1081,7 @@ async function loadPromo() {
   const routeIds = await routePromise;
   const firstIncompleteId = routeIds.find(id => !completedPromoIds.includes(id));
   const sectionName = 'Ruta de prácticas';
+  const practiceIndex = routeIds.indexOf(id);
 
   const redirectToAvailableActivity = id => {
     const nextUrl = new URL('page/promo.html', document.baseURI);
@@ -1103,6 +1107,10 @@ async function loadPromo() {
   if (!routeIds.includes(id)) {
     throw new Error('La actividad no pertenece a la ruta de prácticas.');
   }
+  if (practiceIndex >= freePracticeLevelLimit && !window.LearnCPNBProfile.hasLocalProfile()) {
+    window.LearnCPNBProfile.redirectToOfficialRegistration();
+    return;
+  }
   if (completedPromoIds.includes(id)) {
     if (firstIncompleteId !== undefined) {
       redirectToAvailableActivity(firstIncompleteId);
@@ -1122,7 +1130,13 @@ async function loadPromo() {
   const result = await settledActivityPromise;
   if (result.error) throw result.error;
   await renderPromo(result.value, id);
-  prefetchNextPracticeActivity(routeIds[routeIds.indexOf(id) + 1]);
+  const nextPracticeIndex = practiceIndex + 1;
+  if (
+    nextPracticeIndex < freePracticeLevelLimit ||
+    window.LearnCPNBProfile.hasLocalProfile()
+  ) {
+    prefetchNextPracticeActivity(routeIds[nextPracticeIndex]);
+  }
 }
 
 function prefetchNextPracticeActivity(promoId) {

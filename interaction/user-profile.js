@@ -87,7 +87,8 @@
     fontFamily: document.getElementById('userProfileFontFamily'),
     fontSize: document.getElementById('userProfileFontSize'),
     fontSizeValue: document.getElementById('userProfileFontSizeValue'),
-    status: document.getElementById('userProfileStatus')
+    status: document.getElementById('userProfileStatus'),
+    officialNotice: document.getElementById('userProfileOfficialNotice')
   };
   const profileStorageKey = 'learncpnb-user-profile-v1';
   const backupStorageKey = 'learncpnb-profile-backup-json-v1';
@@ -134,7 +135,7 @@
   ]);
   const rankDefinitions = [
     { id: 'aspirante', name: 'Aspirante', requirement: 0 },
-    { id: 'oficial', name: 'Oficial', requirement: 45 },
+    { id: 'oficial', name: 'Oficial', requirement: 40 },
     { id: 'primer-oficial', name: 'Primer Oficial', requirement: 75 },
     { id: 'oficial-jefe', name: 'Oficial Jefe', requirement: 95 },
     { id: 'inspector', name: 'Inspector', locked: true },
@@ -301,6 +302,16 @@
     }
     return validateProfile(profile);
   }
+
+  window.LearnCPNBProfile = Object.freeze({
+    hasLocalProfile: () => Boolean(localStorage.getItem(profileStorageKey)),
+    redirectToOfficialRegistration: () => {
+      const registrationUrl = new URL('index.html', document.baseURI);
+      registrationUrl.searchParams.set('view', 'profile');
+      registrationUrl.searchParams.set('official', '1');
+      window.location.assign(registrationUrl.href);
+    }
+  });
 
   function encodeBase64(bytes) {
     return btoa(String.fromCharCode(...bytes));
@@ -1563,11 +1574,7 @@
     }
     installSessionActivityTracking();
     if (!hasSessionUnlockMethod(profile)) {
-      sessionLocked = true;
-      sessionLockMessage = 'Configura una contraseña o huella para proteger tu cuenta.';
-      sessionStorage.removeItem(sessionUnlockedStorageKey);
-      sessionStorage.removeItem(sessionLastActivityStorageKey);
-      showMandatorySecuritySetup();
+      sessionLocked = false;
       return;
     }
     const isUnlocked = sessionStorage.getItem(sessionUnlockedStorageKey) === 'true';
@@ -1578,7 +1585,6 @@
       sessionLockMessage = 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
       sessionStorage.removeItem(sessionUnlockedStorageKey);
       sessionStorage.removeItem(sessionLastActivityStorageKey);
-      showSessionLock(sessionLockMessage);
       return;
     }
     sessionLastActivityAt = lastActivityAt;
@@ -3436,10 +3442,16 @@
     }
   });
 
-  if (new URLSearchParams(window.location.search).get('view') === 'profile') {
+  const profileParams = new URLSearchParams(window.location.search);
+  if (profileParams.get('view') === 'profile') {
     try {
       if (!readRegistrationApproval() && !readRegistrationDraft()) {
         populateForm();
+        if (profileParams.get('official') === '1' && elements.officialNotice) {
+          elements.officialNotice.textContent =
+            '¡Felicitaciones! Has alcanzado el nivel de Oficial al completar los 40 niveles de la primera fase. Para seguir ascendiendo, regístrate en LearnPNB y amplía tus conocimientos. Recuerda: el conocimiento es poder.';
+          elements.officialNotice.hidden = false;
+        }
         navigateProfile('open');
         void retryPendingRegistrationEmail();
       }
