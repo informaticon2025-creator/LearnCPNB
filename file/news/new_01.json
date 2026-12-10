@@ -1,8 +1,8 @@
 {
-  "titulo": "Tu Aprendes Policía Nacional Bolivariano",
-  "fecha": "11/11/2026",
-  "descripcion": "Esta seccion no esta disponible hasya terminar de desarrollar la aplicacion, por favor espere a que se habilite y gracias",
+  "titulo": "LEARNPNB",
+  "fecha": "10/12/2026",
+  "descripcion": "Esta plataforma web y aplicación móvil está orientada a las ciencias policiales. Aunque actualmente se encuentra en fase de desarrollo e implementación progresiva, su propósito es asistir al aspirante, al estudiante regular y al personal en proceso de reingreso mediante un currículo actualizado. Bajo el principio de que el conocimiento constituye una herramienta operativa clave, el sistema integra un módulo de actividades interactivas de evaluación, manuales y guías doctrinales policiales, y compendios normativos vigentes para optimizar el proceso de instrucción y capacitación técnica del futuro funcionario.",
   "img": "",
   "iframe": "https://www.youtube.com/watch?v=K35mY65qsYk",
-  "link": "./file/downloads/LearnPNB.apk"
+  "link": "https://learncpnb.vercel.app/page/ilust.html"
 }
