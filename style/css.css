@@ -933,12 +933,46 @@ html.color-inverted body .bottom-nav .bottom-nav-button[aria-current="page"] {
 }
 
 .session-lock-card {
+  position: relative;
   width: min(100%, 390px);
   padding: clamp(24px, 6vw, 36px);
   border: 1px solid var(--border-color);
   border-radius: 22px;
   background: var(--card-bg);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+}
+
+.session-lock-back {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.session-lock-back:hover,
+.session-lock-back:focus-visible {
+  background: var(--border-color);
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.session-lock-back svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 .session-lock-brand {
@@ -1291,9 +1325,15 @@ html.color-inverted .session-lock-submit {
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
 }
 
-.user-profile-view.is-registration .user-profile-avatar-stack,
-.user-profile-view.is-registration .user-profile-close {
+.user-profile-view.is-registration .user-profile-avatar-stack {
   display: none;
+}
+
+.user-profile-view.is-registration .user-profile-close {
+  display: grid;
+  top: 8px;
+  right: auto;
+  left: 8px;
 }
 
 .user-profile-view.is-registration .user-profile-header {
@@ -1407,10 +1447,6 @@ html.color-inverted .session-lock-submit {
   gap: 12px;
   padding: 0;
   margin: 0;
-}
-
-.user-profile-view.is-registration.is-registration-details .user-profile-close {
-  display: none;
 }
 
 .user-profile-view.is-registration.is-registration-details .user-profile-details {
@@ -1621,7 +1657,7 @@ html.color-inverted .session-lock-submit {
 .user-profile-close {
   position: absolute;
   top: 14px;
-  right: 14px;
+  left: 14px;
   display: grid;
   width: 38px;
   height: 38px;

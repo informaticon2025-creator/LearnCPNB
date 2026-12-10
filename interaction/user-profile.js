@@ -344,6 +344,15 @@
 
     const card = document.createElement('section');
     card.className = 'session-lock-card loading-content';
+    const backButton = document.createElement('button');
+    backButton.className = 'session-lock-back';
+    backButton.type = 'button';
+    backButton.setAttribute('aria-label', 'Regresar al inicio');
+    backButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7"></path></svg>';
+    backButton.addEventListener('click', () => {
+      openProfileAfterLogin = false;
+      if (sessionLockDialog?.open) sessionLockDialog.close();
+    });
     const brand = document.createElement('div');
     brand.className = 'session-lock-brand';
     const emblem = document.createElement('div');
@@ -550,7 +559,7 @@
     });
 
     dialog.addEventListener('cancel', event => event.preventDefault());
-    card.append(brand, sessionLockHeading, sessionLockDescription, sessionLockLoginForm, sessionRecoveryForm);
+    card.append(backButton, brand, sessionLockHeading, sessionLockDescription, sessionLockLoginForm, sessionRecoveryForm);
     dialog.appendChild(card);
     document.body.appendChild(dialog);
     return dialog;
