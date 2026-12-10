@@ -277,7 +277,7 @@ function updatePracticeLivesIndicator() {
 
   const state = practiceLives.getState();
 
-  count.textContent = `${state.lives}/${maxPracticeLives}`;
+  count.textContent = String(state.lives);
   practiceLives.updatePracticePoints();
   window.clearTimeout(practiceLivesRefreshTimeout);
   if (state.cooldownUntil !== null) {
@@ -356,6 +356,13 @@ window.addEventListener('learncpnb:profile-navigation', event => {
   window.scrollTo(0, 0);
 });
 
+window.addEventListener('pageshow', event => {
+  const navigation = performance.getEntriesByType('navigation')[0];
+  if (event.persisted || navigation?.type === 'back_forward') {
+    window.scrollTo(0, 0);
+  }
+});
+
 function openMainView(view) {
   currentPage = view;
   currentFilter = null;
@@ -367,6 +374,7 @@ function openMainView(view) {
   document.getElementById('phoneticTable').hidden = true;
   showView(view);
   renderCards([]);
+  window.scrollTo(0, 0);
 }
 
 document.querySelectorAll('.bottom-nav-button').forEach(button => {

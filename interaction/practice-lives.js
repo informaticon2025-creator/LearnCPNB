@@ -134,7 +134,7 @@
       if (indicator && lives) {
         indicator.setAttribute(
           'aria-label',
-          `Vidas: ${lives.textContent.replace('/', ' de ')}. Puntos: ${points}`
+          `Vidas: ${lives.textContent} de ${maxLives}. Puntos: ${points}`
         );
       }
     } catch (error) {

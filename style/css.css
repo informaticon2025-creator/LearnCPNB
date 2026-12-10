@@ -275,6 +275,16 @@ header {
   flex: 0 0 auto;
 }
 
+.menu-icon {
+  stroke-width: 1.65;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+
+.practice-lives-indicator #practiceLivesCount {
+  min-width: 1em;
+}
+
 .user-profile-open {
   flex: 0 0 auto;
 }
@@ -2741,6 +2751,7 @@ html.color-inverted #userProfileView {
   background-color: #e4e6eb;
   color: var(--text-main);
   font-size: 0.98rem;
+  line-height: 1;
   text-align: left;
   outline: none;
   transition: background-color 0.2s, box-shadow 0.2s;
@@ -3434,7 +3445,7 @@ body {
 }
 
 body.function-view-active {
-  padding-top: 62px;
+  padding-top: 65px;
 }
 
 body.function-view-active .function-view {
@@ -3445,6 +3456,12 @@ body.function-view-active .function-view {
 body.function-view-active .learning-progress {
   border-top: 0;
   border-radius: 0 0 14px 14px;
+}
+
+@media (max-width: 640px) {
+  body.function-view-active {
+    padding-top: 62px;
+  }
 }
 
 .app-main {
@@ -6318,7 +6335,15 @@ body.promo-page .site-header .topbar {
   position: static;
   z-index: auto;
   flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
   min-height: 34px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.learning-progress-row .practice-lives-indicator span:not(.practice-points-divider) {
+  min-width: 1em;
 }
 
 .learning-progress-row .learning-progress-track {
@@ -7775,7 +7800,6 @@ html.color-inverted .practice-cooldown-notice {
 
 @media (max-width: 380px) {
   .learning-progress-row {
-    grid-template-columns: auto minmax(0, 1fr);
     gap: 8px;
   }
 

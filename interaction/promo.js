@@ -66,7 +66,7 @@ function updateLifeMeter(state) {
   const indicator = document.getElementById('practiceLivesIndicator');
   const count = document.getElementById('practiceLivesCount');
   if (!indicator || !count) return;
-  count.textContent = `${state.lives}/${maxPracticeLives}`;
+  count.textContent = String(state.lives);
   practiceLives.updatePracticePoints();
 }
 
