@@ -8,9 +8,14 @@ const templatePath = path.join(pageDirectory, 'news.html');
 const indexPath = path.join(newsDirectory, 'new_index.json');
 const siteUrl = new URL(process.env.SITE_URL || 'https://learncpnb.vercel.app');
 siteUrl.pathname = `${siteUrl.pathname.replace(/\/+$/, '')}/`;
+const shareImagePath = path.join(root, 'assets', 'IMGCMP.jpg');
+const shareImageUrl = new URL('assets/IMGCMP.jpg', siteUrl);
 
 if (!['http:', 'https:'].includes(siteUrl.protocol)) {
   throw new Error('SITE_URL debe usar HTTP o HTTPS.');
+}
+if (!fs.existsSync(shareImagePath)) {
+  throw new Error('No se encontró assets/IMGCMP.jpg para las vistas previas de noticias.');
 }
 
 function escapeAttribute(value) {
@@ -53,11 +58,11 @@ uniqueIds.forEach(id => {
     throw new Error(`El archivo ${filename} no contiene título, descripción e imagen válidos.`);
   }
 
-  const imageUrl = item.img
-    ? new URL(item.img)
-    : new URL('icon.png', siteUrl);
-  if (!['http:', 'https:'].includes(imageUrl.protocol)) {
-    throw new Error(`La noticia ${id} tiene una URL de imagen inválida.`);
+  if (item.img) {
+    const articleImageUrl = new URL(item.img);
+    if (!['http:', 'https:'].includes(articleImageUrl.protocol)) {
+      throw new Error(`La noticia ${id} tiene una URL de imagen inválida.`);
+    }
   }
 
   const pageName = `noticia-${id}.html`;
@@ -66,19 +71,14 @@ uniqueIds.forEach(id => {
   html = replaceMeta(html, 'name="description"', item.descripcion);
   html = replaceMeta(html, 'property="og:title"', item.titulo);
   html = replaceMeta(html, 'property="og:description"', item.descripcion);
-  html = replaceMeta(html, 'property="og:image"', imageUrl.href);
+  html = replaceMeta(html, 'property="og:image"', shareImageUrl.href);
+  html = replaceMeta(html, 'property="og:image:secure_url"', shareImageUrl.href);
+  html = replaceMeta(html, 'property="og:image:alt"', 'Tu Aprendes Funcionario - Noticia de hoy');
   html = replaceMeta(html, 'property="og:url"', canonicalUrl.href);
-  html = html.replace(
-    /(<meta property="og:image" content="[^"]*">)/,
-    `$1\n  <meta property="og:image:secure_url" content="${escapeAttribute(imageUrl.href)}">\n  <meta property="og:image:alt" content="${escapeAttribute(item.titulo)}">`
-  );
   html = replaceMeta(html, 'name="twitter:title"', item.titulo);
   html = replaceMeta(html, 'name="twitter:description"', item.descripcion);
-  html = replaceMeta(html, 'name="twitter:image"', imageUrl.href);
-  html = html.replace(
-    /(<meta name="twitter:image" content="[^"]*">)/,
-    `$1\n  <meta name="twitter:image:alt" content="${escapeAttribute(item.titulo)}">`
-  );
+  html = replaceMeta(html, 'name="twitter:image"', shareImageUrl.href);
+  html = replaceMeta(html, 'name="twitter:image:alt"', 'Tu Aprendes Funcionario - Noticia de hoy');
   html = html.replace(
     /<title>[^<]*<\/title>/,
     `<title>${escapeAttribute(`${item.titulo} | Tu learn | CPNB`)}</title>`

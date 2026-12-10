@@ -1,4 +1,4 @@
-const CACHE_NAME = 'learncpnb-v247';
+const CACHE_NAME = 'learncpnb-v248';
 const APP_SHELL = [
   'index.html?v=173',
   'page/news.html?v=121',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   'file/guias/guia_index.json',
   'file/news/new_index.json',
   'assets/cpnb-emblem.png',
+  'assets/IMGCMP.jpg',
   'style/css.css?v=172',
   'style/desktop-notice.css?v=2',
   'interaction/practice-lives.js',
@@ -22,7 +23,7 @@ const APP_SHELL = [
   'interaction/user-profile.js?v=53',
   'interaction/desktop-notice.js?v=3',
   'interaction/news-media.js?v=3',
-  'interaction/news-detail.js?v=3',
+  'interaction/news-detail.js?v=4',
   'interaction/emailjs.js?v=1',
   'interaction/promo.js?v=32',
   'interaction/art.js',

@@ -194,10 +194,8 @@ function renderNews(item) {
   }
   document.querySelector('meta[property="og:title"]').content = item.titulo;
   document.querySelector('meta[property="og:description"]').content = item.descripcion;
-  document.querySelector('meta[property="og:image"]').content = imageUrl || '';
   document.querySelector('meta[name="twitter:title"]').content = item.titulo;
   document.querySelector('meta[name="twitter:description"]').content = item.descripcion;
-  document.querySelector('meta[name="twitter:image"]').content = imageUrl || '';
   const shareUrl = window.location.href;
   document.querySelector('meta[property="og:url"]').content = shareUrl;
   const canonical = document.querySelector('link[rel="canonical"]');

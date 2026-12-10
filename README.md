@@ -7,7 +7,8 @@
 
 Las redes sociales leen los metadatos Open Graph del HTML sin ejecutar JavaScript.
 Después de agregar o modificar noticias, ejecuta `npm run generate:news` para
-generar `page/noticia-<id>.html` con el título, descripción e imagen de cada noticia.
-Incluye las páginas generadas en la publicación para que las vistas previas sociales
-puedan mostrar la imagen. Si el dominio público no es `https://learncpnb.vercel.app`,
-define `SITE_URL` con la URL pública antes de generar las páginas.
+generar `page/noticia-<id>.html` con el título y la descripción de cada noticia, usando
+`assets/IMGCMP.jpg` como ilustración de las vistas previas sociales. Incluye las páginas
+generadas en la publicación para que las vistas previas puedan mostrar la imagen. Si el
+dominio público no es `https://learncpnb.vercel.app`, define `SITE_URL` con la URL pública
+antes de generar las páginas.
