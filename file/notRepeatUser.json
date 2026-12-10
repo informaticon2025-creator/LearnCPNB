@@ -2,12 +2,15 @@
   "version": 1,
   "users": [
     {
-      "email": "moises.britolo14@gmail.com",
-      "phone": "04149027706"
+      "email": "moises.britolo14@gmail.com"
     },
     {
-      "email": "esuscshochs1@gmail.com",
-      "phone": "04123635978"
+      "email": "esuscshochs1@gmail.com"
+    },
+    {
+      "email": "denisonromero51@gmail.com",
+      "firstName": "denis",
+      "lastName": "Romero"
     }
   ],
   "denied": [],
