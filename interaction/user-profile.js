@@ -1409,18 +1409,13 @@
       console.error('No se pudo comprobar la protección de la sesión.', error);
     }
     if (profile && !hasSessionUnlockMethod(profile)) {
-      sessionLocked = true;
-      sessionLockMessage = 'Configura una contraseña o huella para proteger tu cuenta.';
-      sessionStorage.removeItem(sessionUnlockedStorageKey);
-      sessionStorage.removeItem(sessionLastActivityStorageKey);
-      showMandatorySecuritySetup();
+      sessionLocked = false;
       return;
     }
     sessionLocked = true;
     sessionLockMessage = 'Tu sesión está bloqueada. Ingresa tu correo y contraseña o usa la huella configurada.';
     sessionStorage.removeItem(sessionUnlockedStorageKey);
     sessionStorage.removeItem(sessionLastActivityStorageKey);
-    showSessionLock(sessionLockMessage);
   }
 
   function scheduleSessionLock() {
