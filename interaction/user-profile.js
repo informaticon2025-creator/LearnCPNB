@@ -178,6 +178,8 @@
   let sessionLastPointerMoveAt = 0;
   let sessionActivityTrackingInstalled = false;
   let sessionLocked = false;
+  let sessionLockMessage = '';
+  let openProfileAfterLogin = false;
   let registrationApprovalCountdownTimer = null;
   let registrationApprovalPollTimer = null;
   let registrationApprovalCheckInProgress = false;
@@ -590,6 +592,11 @@
         }
         startAuthenticatedSession();
         void retryPendingRegistrationEmail();
+        if (openProfileAfterLogin) {
+          openProfileAfterLogin = false;
+          populateForm();
+          navigateProfile('open');
+        }
         return;
       }
       sessionLockStatus.textContent = 'La contraseña no es correcta. Inténtalo otra vez.';
@@ -870,9 +877,9 @@
       return;
     }
     sessionLocked = true;
+    sessionLockMessage = 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
     sessionStorage.removeItem(sessionUnlockedStorageKey);
     sessionStorage.removeItem(sessionLastActivityStorageKey);
-    showSessionLock();
   }
 
   function scheduleSessionLock() {
@@ -945,6 +952,7 @@
   function startAuthenticatedSession() {
     const now = Date.now();
     sessionLocked = false;
+    sessionLockMessage = '';
     sessionStorage.removeItem(weeklyFeedbackShownSessionKey);
     sessionLastActivityAt = now;
     sessionLastStoredActivityAt = now;
@@ -985,13 +993,9 @@
       }
     } catch (error) {
       console.error(error);
-      const hasProfile = Boolean(localStorage.getItem(profileStorageKey));
       installSessionActivityTracking();
       sessionLocked = true;
-      showSessionLock(
-        `No se pudo cargar el estado de la cuenta: ${error.message}`,
-        !hasProfile
-      );
+      sessionLockMessage = `No se pudo cargar el estado de la cuenta: ${error.message}`;
       return;
     }
     if (approval || registrationDraft) {
@@ -1038,7 +1042,10 @@
     const lastActivityAt = Number(sessionStorage.getItem(sessionLastActivityStorageKey));
     const elapsed = Date.now() - lastActivityAt;
     if (!isUnlocked || !Number.isFinite(lastActivityAt) || elapsed < 0 || elapsed >= sessionIdleTimeout) {
-      lockSession();
+      sessionLocked = true;
+      sessionLockMessage = 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
+      sessionStorage.removeItem(sessionUnlockedStorageKey);
+      sessionStorage.removeItem(sessionLastActivityStorageKey);
       return;
     }
     sessionLastActivityAt = lastActivityAt;
@@ -2707,6 +2714,14 @@
   openButton.addEventListener('click', () => {
     try {
       if (resumeRegistrationFlow()) return;
+      if (sessionLocked) {
+        openProfileAfterLogin = true;
+        showSessionLock(
+          sessionLockMessage,
+          !localStorage.getItem(profileStorageKey)
+        );
+        return;
+      }
       populateForm();
       navigateProfile('open');
       const hasSavedProfile = Boolean(readProfile());
