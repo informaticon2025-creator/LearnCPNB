@@ -1,0 +1,43 @@
+{
+  "titulo": "Artículo 196 — Prescripción de acciones civiles",
+  "descripcion": "Lapso de prescripción de 12 meses para las acciones civiles derivadas de daños en accidentes",
+  "categoria": "Legislación y tránsito",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 55,
+  "textoBoton": "Verificar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Verifica el plazo legal de prescripción establecido en el Artículo 196 para reclamos civiles por accidentes."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "¿En qué lapso prescriben las acciones civiles por daños en accidentes según el Artículo 196?",
+          "opciones": [
+            {
+              "texto": "En 3 meses",
+              "correcta": false
+            },
+            {
+              "texto": "En 6 meses",
+              "correcta": false
+            },
+            {
+              "texto": "En 12 meses",
+              "correcta": true
+            },
+            {
+              "texto": "En 5 años",
+              "correcta": false
+            }
+          ],
+          "explicacion": "De acuerdo con el Artículo 196, las acciones civiles por daños en accidentes prescriben en 12 meses."
+        }
+      ]
+    }
+  ]
+}

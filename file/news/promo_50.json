@@ -1,0 +1,43 @@
+{
+  "titulo": "Artículo 192 — Obligaciones del propietario",
+  "descripcion": "Deberes del propietario respecto al vehículo y su responsabilidad legal",
+  "categoria": "Legislación y tránsito",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 54,
+  "textoBoton": "Analizar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Examina el alcance del Artículo 192 sobre las obligaciones y responsabilidad del propietario del vehículo."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "¿Qué regula el Artículo 192 en relación con el propietario de un vehículo?",
+          "opciones": [
+            {
+              "texto": "Sus deberes respecto al vehículo y su responsabilidad",
+              "correcta": true
+            },
+            {
+              "texto": "La exención automática de cualquier responsabilidad por el estado del vehículo",
+              "correcta": false
+            },
+            {
+              "texto": "Únicamente los requisitos para abrir una escuela de manejo",
+              "correcta": false
+            },
+            {
+              "texto": "La competencia exclusiva de los tribunales penales en demandas de tránsito",
+              "correcta": false
+            }
+          ],
+          "explicacion": "El Artículo 192 regula los deberes del propietario respecto al vehículo y la responsabilidad que de ello se deriva."
+        }
+      ]
+    }
+  ]
+}

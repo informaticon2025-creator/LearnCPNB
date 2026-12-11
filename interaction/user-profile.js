@@ -1363,7 +1363,7 @@
     sessionRecoveryForm.hidden = true;
     const hasPasskey = hasSessionPasskey(readProfile());
     sessionLockDescription.textContent = allowRegistration
-      ? 'Inicia sesión con tu correo y contraseña. Si aún no tienes una cuenta, puedes registrarte.'
+      ? 'Inicia sesión con tu cuenta .'
       : hasPasskey
         ? 'Tu sesión está bloqueada. Ingresa con tu contraseña o con la huella configurada.'
         : 'Tu sesión está bloqueada. Ingresa tu correo y contraseña para continuar.';
@@ -1631,7 +1631,7 @@
     elements.cancelButton.hidden = isRegistration;
     elements.securityButton.hidden = !hasProfile;
     elements.passkeyButton.hidden = !hasProfile;
-    elements.detailsTitle.textContent = isRegistration ? 'Correo electrónico' : 'Datos de la cuenta';
+    elements.detailsTitle.textContent = isRegistration ? 'Al registrarse los datos quedan Localmente' : 'Datos de la cuenta';
     elements.readonlyDetails.hidden = !hasProfile;
     elements.currentRank.hidden = !hasProfile;
     elements.progressSection.hidden = isRegistration;

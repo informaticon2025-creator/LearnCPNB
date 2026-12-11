@@ -1,0 +1,43 @@
+{
+  "titulo": "Artículo 2 — Finalidad del Sistema Nacional de Transporte",
+  "descripcion": "Ordenamiento del sector transporte, seguridad vial y coordinación interinstitucional del Estado",
+  "categoria": "Legislación y tránsito",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 48,
+  "textoBoton": "Analizar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Evalúa cómo el Artículo 2 orienta el funcionamiento del Sistema Nacional de Transporte Terrestre."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "¿Cuál es la finalidad esencial del Sistema Nacional de Transporte según el Artículo 2?",
+          "opciones": [
+            {
+              "texto": "Ordenar y orientar el sector transporte, asegurando seguridad vial y coordinación entre órganos del Estado",
+              "correcta": true
+            },
+            {
+              "texto": "Centralizar toda la gestión vial en las alcaldías sin participación nacional",
+              "correcta": false
+            },
+            {
+              "texto": "Limitar la circulación nocturna para reducir el consumo de combustible",
+              "correcta": false
+            },
+            {
+              "texto": "Sustituir los planes de prevención por multas recaudatorias",
+              "correcta": false
+            }
+          ],
+          "explicacion": "El Artículo 2 establece que el sistema ordena y orienta el sector transporte, promoviendo seguridad vial y coordinación entre los órganos del Estado."
+        }
+      ]
+    }
+  ]
+}

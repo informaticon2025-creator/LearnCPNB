@@ -1,0 +1,43 @@
+{
+  "titulo": "Artículo 71 — Propiedad del vehículo",
+  "descripcion": "Acreditación de propiedad en el Registro Nacional de Vehículos, incluso con reserva de dominio",
+  "categoria": "Legislación y tránsito",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 52,
+  "textoBoton": "Verificar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Aplica el criterio del Artículo 71 al verificar la titularidad de un vehículo durante un dispositivo o retén."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "¿A quién se considera propietario de un vehículo según el Artículo 71?",
+          "opciones": [
+            {
+              "texto": "A quien posea la llave del vehículo en el momento del control, sin importar el registro",
+              "correcta": false
+            },
+            {
+              "texto": "A quien aparece registrado en el Registro Nacional de Vehículos, incluso si existe reserva de dominio",
+              "correcta": true
+            },
+            {
+              "texto": "Únicamente al vendedor original que figura en un documento privado no registrado",
+              "correcta": false
+            },
+            {
+              "texto": "A la empresa aseguradora que emitió la póliza vigente",
+              "correcta": false
+            }
+          ],
+          "explicacion": "Según el Artículo 71, es propietario quien consta en el Registro Nacional de Vehículos, incluso con reserva de dominio, dato clave para verificar propiedad en retenes."
+        }
+      ]
+    }
+  ]
+}

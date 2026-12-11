@@ -1,0 +1,43 @@
+{
+  "titulo": "Artículo 169 — Infracciones graves",
+  "descripcion": "Conductas tipificadas como infracciones graves y de mayor aplicación en la fiscalización vial",
+  "categoria": "Legislación y tránsito",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 53,
+  "textoBoton": "Resolver",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Analiza el Artículo 169 como base de la mayoría de multas y supuestos de infracción grave en el tránsito."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "(Pregunta multirespuesta) ¿Cuáles de las siguientes conductas están comprendidas como infracciones graves en el Artículo 169?",
+          "opciones": [
+            {
+              "texto": "Conducir sin licencia, desobedecer semáforos y exceso de velocidad",
+              "correcta": false
+            },
+            {
+              "texto": "Conducir bajo alcohol o drogas, maniobras prohibidas, falta de dispositivos de seguridad y uso de teléfono sin manos libres",
+              "correcta": false
+            },
+            {
+              "texto": "Todas las anteriores (conducir sin licencia, desobedecer semáforos, exceso de velocidad, alcohol/drogas, maniobras prohibidas, falta de dispositivos de seguridad y uso de teléfono sin manos libres)",
+              "correcta": true
+            },
+            {
+              "texto": "Ninguna de las anteriores, ya que son simples faltas administrativas sin multa",
+              "correcta": false
+            }
+          ],
+          "explicacion": "El Artículo 169 agrupa estas infracciones graves —conducir sin licencia, desobedecer semáforos, exceso de velocidad, alcohol o drogas, maniobras prohibidas, falta de dispositivos de seguridad y uso de teléfono sin manos libres—, siendo el más aplicado en fiscalización."
+        }
+      ]
+    }
+  ]
+}

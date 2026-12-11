@@ -46,9 +46,17 @@
     44,
     45,
     46,
-    47
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55
   ],
-  "nextId": 48,
+  "nextId": 56,
   "activities": [
     {
       "id": 1,
@@ -465,13 +473,85 @@
       "textoBoton": "Practicar"
     },
     {
-  "id": 47,
-  "titulo": "Principio de Objetividad en la Investigación (Art. 263 COPP)",
-  "descripcion": "Alcance de la actuación del Ministerio Público, verdad material y lealtad procesal",
-  "categoria": "Fundamentos jurídicos",
-  "fecha": "10/12/2026",
-  "enlace": "page/promo.html",
-  "textoBoton": "Responder"
-}
+      "id": 47,
+      "titulo": "Principio de Objetividad en la Investigación (Art. 263 COPP)",
+      "descripcion": "Alcance de la actuación del Ministerio Público, verdad material y lealtad procesal",
+      "categoria": "Fundamentos jurídicos",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Responder"
+    },
+    {
+      "id": 48,
+      "titulo": "Artículo 1 — Objeto de la Ley",
+      "descripcion": "Regulación del transporte terrestre y garantía del libre tránsito de personas y bienes en Venezuela",
+      "categoria": "Legislación y tránsito",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Responder"
+    },
+    {
+      "id": 49,
+      "titulo": "Artículo 2 — Finalidad del Sistema Nacional de Transporte",
+      "descripcion": "Ordenamiento del sector transporte, seguridad vial y coordinación interinstitucional del Estado",
+      "categoria": "Legislación y tránsito",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Analizar"
+    },
+    {
+      "id": 50,
+      "titulo": "Artículo 3 — Naturaleza del régimen",
+      "descripcion": "Carácter de interés social y estratégico del transporte terrestre y participación del Estado y particulares",
+      "categoria": "Legislación y tránsito",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Practicar"
+    },
+    {
+      "id": 51,
+      "titulo": "Artículo 4 — Competencias",
+      "descripcion": "Distribución de competencias entre Poder Público Nacional, Estadal y Municipal y rol del CPNB",
+      "categoria": "Legislación y tránsito",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Verificar"
+    },
+    {
+      "id": 52,
+      "titulo": "Artículo 5 — Competencia del Poder Público Nacional",
+      "descripcion": "Licencias, Registro Nacional de Vehículos, régimen sancionatorio, control vial y accidentes",
+      "categoria": "Legislación y tránsito",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Responder"
+    },
+    {
+      "id": 53,
+      "titulo": "Artículo 71 — Propiedad del vehículo",
+      "descripcion": "Acreditación de propiedad en el Registro Nacional de Vehículos, incluso con reserva de dominio",
+      "categoria": "Legislación y tránsito",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Verificar"
+    },
+    {
+      "id": 54,
+      "titulo": "Artículo 169 — Infracciones graves",
+      "descripcion": "Conductas tipificadas como infracciones graves y de mayor aplicación en la fiscalización vial",
+      "categoria": "Legislación y tránsito",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Resolver"
+    },
+    {
+      "id": 55,
+      "titulo": "Artículo 192 — Obligaciones del propietario",
+      "descripcion": "Deberes del propietario respecto al vehículo y su responsabilidad legal",
+      "categoria": "Legislación y tránsito",
+      "fecha": "10/12/2026",
+      "enlace": "page/promo.html",
+      "textoBoton": "Analizar"
+    }
   ]
 }

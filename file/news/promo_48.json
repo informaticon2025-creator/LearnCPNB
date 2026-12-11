@@ -1,0 +1,43 @@
+{
+  "titulo": "Artículo 212 — Responsabilidad civil en accidentes",
+  "descripcion": "Tramitación por juicio oral según el Código de Procedimiento Civil en accidentes con daños",
+  "categoria": "Legislación y tránsito",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 56,
+  "textoBoton": "Resolver",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Determina el procedimiento aplicable en materia de responsabilidad civil por accidentes según el Artículo 212."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "¿Cómo se sustancia el procedimiento de responsabilidad civil en accidentes según el Artículo 212?",
+          "opciones": [
+            {
+              "texto": "Mediante juicio oral conforme al Código de Procedimiento Civil",
+              "correcta": true
+            },
+            {
+              "texto": "Mediante un acta policial definitiva sin intervención judicial",
+              "correcta": false
+            },
+            {
+              "texto": "Por decreto administrativo del alcalde del municipio",
+              "correcta": false
+            },
+            {
+              "texto": "Exclusivamente por la vía penal abreviada",
+              "correcta": false
+            }
+          ],
+          "explicacion": "El Artículo 212 establece que el procedimiento por responsabilidad civil en accidentes se lleva por juicio oral según el Código de Procedimiento Civil, clave en actuaciones con daños."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "titulo": "Artículo 3 — Naturaleza del régimen",
+  "descripcion": "Carácter de interés social y estratégico del transporte terrestre y participación del Estado y particulares",
+  "categoria": "Legislación y tránsito",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 49,
+  "textoBoton": "Practicar",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Identifica la naturaleza jurídica y económica del transporte terrestre conforme al Artículo 3."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "¿Cómo define el Artículo 3 la naturaleza del transporte terrestre?",
+          "opciones": [
+            {
+              "texto": "Como una actividad exclusivamente privada sin regulación pública",
+              "correcta": false
+            },
+            {
+              "texto": "Como una actividad de interés social y estratégica, donde participan el Estado y los particulares",
+              "correcta": true
+            },
+            {
+              "texto": "Como un servicio recreativo de carácter facultativo",
+              "correcta": false
+            },
+            {
+              "texto": "Como una competencia reservada únicamente a empresas extranjeras",
+              "correcta": false
+            }
+          ],
+          "explicacion": "El Artículo 3 califica el transporte terrestre como una actividad de interés social y estratégica con participación del Estado y particulares."
+        }
+      ]
+    }
+  ]
+}

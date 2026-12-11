@@ -1,0 +1,43 @@
+{
+  "titulo": "Artículo 5 — Competencia del Poder Público Nacional",
+  "descripcion": "Licencias, Registro Nacional de Vehículos, régimen sancionatorio, control vial y accidentes",
+  "categoria": "Legislación y tránsito",
+  "fecha": "10/12/2026",
+  "enlace": "page/promo.html",
+  "siguiente": 51,
+  "textoBoton": "Responder",
+  "contenido": [
+    {
+      "tipo": "texto",
+      "titulo": "Revisa las atribuciones del Poder Público Nacional del Artículo 5 y su respaldo operativo en fiscalización."
+    },
+    {
+      "tipo": "quiz",
+      "titulo": "Opciones Respuesta",
+      "preguntas": [
+        {
+          "pregunta": "¿Cuáles de las siguientes materias corresponden a la competencia del Poder Público Nacional según el Artículo 5?",
+          "opciones": [
+            {
+              "texto": "Licencias de conducir, Registro Nacional de Vehículos, régimen sancionatorio, control del tránsito en la vialidad y procedimientos por accidentes",
+              "correcta": true
+            },
+            {
+              "texto": "Solo el cobro de estacionamientos privados y limpieza de aceras",
+              "correcta": false
+            },
+            {
+              "texto": "Únicamente la emisión de pólizas de seguros mercantiles",
+              "correcta": false
+            },
+            {
+              "texto": "Exclusivamente la designación de jueces penales de control",
+              "correcta": false
+            }
+          ],
+          "explicacion": "El Artículo 5 abarca licencias de conducir, Registro Nacional de Vehículos, régimen sancionatorio, control del tránsito en la vialidad y procedimientos por accidentes, respaldando la fiscalización."
+        }
+      ]
+    }
+  ]
+}
